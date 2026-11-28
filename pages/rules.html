@@ -1,0 +1,99 @@
+    <section id="rules-view" class="view">
+      <article class="card panel config-panel">
+        <div class="panel-header">
+          <div><p class="eyebrow">Configuration</p><h2 id="config-title">Modèle du milieu central</h2></div>
+          <div class="config-actions">
+            <button type="button" class="btn ghost" id="config-copy">Dupliquer ce modèle</button>
+            <button type="button" class="btn ghost" id="config-new">Nouveau modèle CM</button>
+          </div>
+        </div>
+        <p>Modifiez le brouillon, vérifiez-le puis publiez une version. Les évaluations existantes restent associées à leur version d’origine.</p>
+        <form id="post-form" class="config-grid">
+          <label>Libellé du modèle <input name="label" required></label>
+          <label>Minutes minimum <input name="minimumMinutes" type="number" min="0" step="1" required></label>
+          <div class="config-actions config-wide">
+            <button class="btn ghost" type="submit">Mettre à jour le modèle dans le brouillon</button>
+          </div>
+        </form>
+
+        <details class="config-group" open>
+          <summary>Métriques, unités et fonctions d’appartenance</summary>
+          <form id="metric-form" class="config-grid">
+            <label>Métrique <select id="metric-picker"></select></label>
+            <label>Identifiant <input name="id" required placeholder="ex. duels"></label>
+            <label>Libellé <input name="label" required></label>
+            <label>Unité <input name="unit" placeholder="ex. %"></label>
+            <label>Minimum valide <input name="min" type="number" step="any" required></label>
+            <label>Maximum valide <input name="max" type="number" step="any" required></label>
+            <label>Normalisation facultative (min, max) <input name="scale" placeholder="ex. 30, 85"></label>
+            <label>Sens <select name="direction"><option value="higher">Plus élevé = mieux</option><option value="lower">Plus faible = mieux</option></select></label>
+            <label>Valeur d’exemple <input name="example" type="number" step="any"></label>
+            <label class="config-wide">Catégories. Une ligne par catégorie au format <code>id | libellé | points</code>
+              <textarea name="terms" rows="4" required placeholder="low | Faible | 0, 0, 25, 45"></textarea>
+            </label>
+            <p class="config-wide">Trois points définissent un triangle, quatre un trapèze. Les points suivent la plage brute, ou 0–100 si la normalisation est activée.</p>
+            <div class="config-actions config-wide">
+              <button type="submit" class="btn primary">Ajouter ou modifier la métrique</button>
+              <button type="button" class="btn ghost" id="metric-remove">Supprimer la métrique</button>
+            </div>
+          </form>
+          <div id="membership-chart"></div>
+        </details>
+
+        <details class="config-group" open>
+          <summary>Règles de Mamdani</summary>
+          <form id="rule-form" class="config-grid">
+            <label>Étape <select id="rule-node"></select></label>
+            <label>Règle <select id="rule-picker"></select></label>
+            <label>Opérateur <select name="op"><option value="and">ET (minimum)</option><option value="or">OU (maximum)</option></select></label>
+            <label>Conclusion <select name="then" id="rule-output" required></select></label>
+            <label class="config-wide">Conditions. Une ligne au format <code>variable = catégorie</code>
+              <textarea name="when" rows="4" required></textarea>
+            </label>
+            <p class="config-wide" id="rule-variables"></p>
+            <div class="config-actions config-wide">
+              <button type="submit" class="btn primary">Ajouter ou modifier la règle</button>
+              <button type="button" class="btn ghost" id="rule-remove">Supprimer la règle</button>
+            </div>
+          </form>
+        </details>
+
+        <details class="config-group" open>
+          <summary>Catégories finales et pondérations</summary>
+          <form id="output-form" class="config-grid">
+            <label class="config-wide">Catégories de sortie. Une ligne au format <code>id | libellé | points</code> sur 0–100
+              <textarea name="categories" rows="5" required></textarea>
+            </label>
+            <label id="output-profile-field">Profil à pondérer <select id="output-profile"></select></label>
+            <p id="output-note"></p>
+            <div id="output-weights" class="config-grid config-wide"></div>
+            <div class="config-actions config-wide">
+              <button class="btn ghost" type="submit">Mettre à jour les sorties dans le brouillon</button>
+            </div>
+          </form>
+        </details>
+
+        <details class="config-group" open>
+          <summary>Configuration complète et paramètres de sortie</summary>
+          <p>Le JSON permet aussi de modifier les sous-systèmes, les formules, les profils, les poids et les catégories finales. Pour reprendre les contrôles guidés après édition du JSON, cliquez sur « Relire le brouillon ».</p>
+          <label>Configuration JSON <textarea id="config-json" rows="14" spellcheck="false"></textarea></label>
+          <div class="config-actions">
+            <button type="button" class="btn ghost" id="config-reload">Relire le brouillon</button>
+            <button type="button" class="btn ghost" id="config-check">Vérifier</button>
+            <button type="button" class="btn primary" id="config-save">Publier une version</button>
+          </div>
+        </details>
+
+        <p id="config-status" class="feedback" role="status" aria-live="polite"></p>
+        <details class="config-group">
+          <summary>Sauvegardes JSON</summary>
+          <p>Un modèle exporté peut être publié dans un autre espace. L’import d’une sauvegarde complète remplace l’espace de travail après confirmation.</p>
+          <div class="config-actions">
+            <button type="button" class="btn ghost" id="config-export">Exporter le modèle</button>
+            <label>Importer un modèle <input type="file" id="config-import" accept=".json,application/json"></label>
+            <button type="button" class="btn ghost" id="workspace-export">Exporter l’espace</button>
+            <label>Restaurer un espace <input type="file" id="workspace-import" accept=".json,application/json"></label>
+          </div>
+        </details>
+      </article>
+    </section>

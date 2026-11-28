@@ -1,0 +1,27 @@
+    <section id="player-view" class="view">
+      <div class="form-layout">
+        <article class="card panel player-form-panel">
+          <div class="panel-header">
+            <div><p class="eyebrow">Saisie manuelle</p><h2>Nouvelle évaluation</h2></div>
+          </div>
+          <p id="player-model"></p>
+          <form id="player-form">
+            <div class="form-grid identity-grid">
+              <label>Nom du joueur <input name="name" required placeholder="Ex. A. Diallo"></label>
+              <label>Minutes jouées <input name="minutes" type="number" min="0" step="1" value="900" required></label>
+              <label id="player-profile-field">Profil tactique <select name="profile" id="profile-select"></select></label>
+            </div>
+            <div class="stats-section">
+              <h3>Métriques du poste</h3>
+              <div class="form-grid stats-grid" id="player-fields"></div>
+            </div>
+            <p class="feedback" id="player-feedback" role="alert"></p>
+            <div class="form-actions">
+              <button type="button" class="btn ghost" id="cancel-player">Annuler</button>
+              <button type="submit" class="btn primary">Calculer l’évaluation</button>
+            </div>
+          </form>
+        </article>
+        <aside class="card panel result-panel" id="player-result" aria-live="polite"></aside>
+      </div>
+    </section>

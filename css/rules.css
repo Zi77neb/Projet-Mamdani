@@ -1,0 +1,17 @@
+.config-panel { max-width: 1060px; }
+.config-panel p { line-height: 1.55; }
+.config-group { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 9px; }
+.config-group summary { cursor: pointer; color: var(--green-dark); font-weight: 750; }
+.config-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 14px; }
+.config-wide { grid-column: 1 / -1; }
+.config-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.config-actions label { min-width: 0; }
+.config-actions input[type="file"] { height: auto; padding: 5px; }
+.config-group textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 7px; font: 13px/1.5 ui-monospace, monospace; resize: vertical; }
+.config-group textarea:focus { outline: 2px solid #cfe5d7; border-color: #84b69a; }
+.config-group details + details { margin-top: 8px; }
+.config-group .config-actions { margin-top: 10px; }
+#membership-chart svg { display: block; width: 100%; max-height: 145px; margin-top: 12px; }
+#rule-variables { overflow-wrap: anywhere; }
+@media (max-width: 900px) { .config-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 550px) { .config-grid { grid-template-columns: minmax(0,1fr); } .config-group { padding: 10px; } }

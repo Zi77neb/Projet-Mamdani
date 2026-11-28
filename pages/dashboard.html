@@ -1,0 +1,57 @@
+    <section id="dashboard-view" class="view active">
+      <div class="kpi-grid">
+        <article class="kpi card">
+          <span class="kpi-label">Joueurs analysés</span>
+          <strong id="kpi-players">0</strong>
+          <span class="kpi-trend">Base active</span>
+        </article>
+        <article class="kpi card">
+          <span class="kpi-label">Meilleur score</span>
+          <strong id="kpi-best">—</strong>
+          <span class="kpi-trend positive" id="kpi-best-name">Aucun joueur</span>
+        </article>
+        <article class="kpi card">
+          <span class="kpi-label">Score moyen</span>
+          <strong id="kpi-average">—</strong>
+          <span class="kpi-trend">Sur 100</span>
+        </article>
+        <article class="kpi card">
+          <span class="kpi-label">Modèle actif</span>
+          <strong class="kpi-small" id="kpi-profile">—</strong>
+          <span class="kpi-trend">Poste ou profil filtré</span>
+        </article>
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="card panel ranking-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Classement</p>
+              <h2>Meilleurs scores du poste</h2>
+            </div>
+            <button class="text-button" data-view-target="ranking">Voir tout →</button>
+          </div>
+          <div id="top-ranking"></div>
+        </article>
+
+        <article class="card panel radar-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Comparaison</p>
+              <h2 id="radar-title">Profil type</h2>
+            </div>
+            <select id="radar-player" aria-label="Joueur affiché sur le radar"></select>
+          </div>
+          <div id="radar-chart"></div>
+        </article>
+      </div>
+
+      <article class="card panel insight-panel">
+        <div class="insight-icon">i</div>
+        <div>
+          <strong>Lecture méthodologique</strong>
+          <p>Le score est une estimation contextuelle. Il dépend des seuils, des poids et du filtre de minutes jouées.</p>
+        </div>
+        <button class="text-button insight-link" data-view-target="presentation">Présentation du projet →</button>
+      </article>
+    </section>

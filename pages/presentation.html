@@ -1,0 +1,137 @@
+    <section id="presentation-view" class="view" aria-labelledby="presentation-title">
+      <article class="card presentation-document">
+        <h2 id="presentation-title" tabindex="-1">CM Fuzzy · Évaluer les milieux centraux</h2>
+        <p class="presentation-intro">Comment comparer des milieux centraux à partir d’indicateurs qui n’ont ni les mêmes unités ni la même importance ? CM Fuzzy calcule leur adéquation sur 100 avec un modèle de logique floue.</p>
+        <p>J’ai séparé les données des joueurs de la définition du modèle CM. Un recruteur peut modifier ses métriques, plages, catégories et règles, puis publier ses réglages. Il peut ensuite saisir un joueur ou importer plusieurs lignes et lire la trace qui explique les résultats.</p>
+
+        <h3>Les métriques d’un milieu central</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Dimension</th><th scope="col">Indicateurs</th><th scope="col">Ce qu’ils décrivent</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Distribution</th><td>Précision des passes (%)</td><td>Proportion de passes réussies.</td></tr>
+              <tr><th scope="row">Progression</th><td>Passes et courses progressives / 90</td><td>Avance du ballon vers le but adverse, par la passe et par la conduite.</td></tr>
+              <tr><th scope="row">Création</th><td>Passes clés et xA / 90</td><td>Volume de passes menant à un tir et valeur estimée des occasions créées.</td></tr>
+              <tr><th scope="row">Défense</th><td>Possessions récupérées et interceptions / 90</td><td>Reconquête du ballon et lecture des passes adverses.</td></tr>
+              <tr><th scope="row">Offensif</th><td>xA et buts + passes décisives / 90</td><td>Production offensive attendue et contributions directes aux buts.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Par exemple, 36 interceptions en 1 800 minutes correspondent à 1,8 interception par 90 minutes. Les valeurs par 90 sont préparées avant la saisie. Le seuil de minutes sert au classement et peut être modifié séparément du modèle d’évaluation.</p>
+        <p>L’indice de création du modèle CM combine <strong>0,65 × passes clés + 7 × xA</strong>. Son indice offensif combine <strong>70 × xA + 35 × (buts + passes décisives)</strong>. Les deux indices sont ensuite normalisés. Ces coefficients sont des choix de modélisation. Lors de la calibration, il faut mesurer l’effet du xA, présent dans deux dimensions.</p>
+
+        <h3>Pourquoi la logique floue ?</h3>
+        <p>Une règle à seuil brutal peut classer différemment deux valeurs presque identiques. Ici, une valeur peut appartenir à plusieurs niveaux à la fois. Une fonction triangulaire définit un niveau moyen avec une montée puis une descente. Un trapèze permet aussi un plateau où le degré d’appartenance vaut 1. Les degrés sont compris entre 0 et 1.</p>
+        <p class="presentation-example"><strong>Exemple de normalisation.</strong> Dans le modèle CM, la précision des passes est normalisée entre 65 % et 92 %. Les 82 % de Y. Koné donnent 100 × (82 − 65) ÷ (92 − 65) ≈ <strong>62,96</strong>. Sur l’échelle normalisée, ses degrés sont d’environ <strong>0,35 pour « moyen »</strong> et <strong>0,40 pour « élevé »</strong>. Ils activent des règles différentes.</p>
+
+        <h3>Comment Mamdani transforme ces degrés en note</h3>
+        <h4>Activer les règles</h4>
+        <p>Une règle relie des conditions à une catégorie de sortie. Le moteur utilise <strong>MIN</strong> pour relier des conditions par ET et <strong>MAX</strong> pour les relier par OU. Une condition de degré 0,8 ET une autre de degré 0,4 activent leur règle à 0,4.</p>
+        <h4>Agréger et défuzzifier</h4>
+        <p>Le moteur tronque la courbe de sortie de chaque règle à sa force d’activation. Sur chaque point de la plage, il retient la plus grande hauteur parmi les courbes tronquées. Le <strong>centre de gravité</strong> de la courbe résultante donne la note numérique. Si aucune règle ne s’active, la fiche précise que la dimension ne peut pas être calculée.</p>
+        <div class="presentation-example">
+          <p><strong>Progression de L. Martin.</strong> Ses 9,1 passes et 4,2 courses progressives par 90 deviennent <strong>88,75</strong> et <strong>64</strong>. Le premier indicateur appartient au niveau élevé avec un degré de 1. Le second est moyen à 0,30 et élevé à 0,45.</p>
+          <ul>
+            <li>La règle « élevé ET élevé » active la sortie élevée à <strong>0,45</strong>.</li>
+            <li>La règle « élevé ET moyen » active la sortie bonne à <strong>0,30</strong>.</li>
+            <li>Après agrégation et calcul du centre de gravité, la progression vaut <strong>72,42 sur 100</strong>.</li>
+          </ul>
+        </div>
+
+        <section aria-labelledby="presentation-rules-title">
+          <h3 id="presentation-rules-title">Toutes les règles SI–ALORS du modèle</h3>
+          <p id="presentation-rules-context"></p>
+          <p>Chaque tableau associe les conditions à une catégorie de sortie. L’opérateur ET prend le plus petit degré d’appartenance. L’opérateur OU prend le plus grand.</p>
+          <div id="presentation-rule-list"></div>
+          <p>Les indices de création et d’apport offensif sont calculés par les formules présentées plus haut. Les exemples chiffrés de cette page utilisent le modèle CM d’origine.</p>
+        </section>
+
+        <h3>Un même joueur, trois rôles de milieu central</h3>
+        <p>La note globale du milieu central est une somme pondérée des cinq dimensions floues. Chez l’organisateur, la défense pèse 15 %. Chez le milieu défensif, elle pèse 40 %. Les métriques de T. Silva restent identiques dans les trois calculs.</p>
+        <dl class="presentation-scores">
+          <div><dt>Organisateur</dt><dd>68,70 <span>/ 100</span></dd></div>
+          <div><dt>Box-to-box</dt><dd>64,48 <span>/ 100</span></dd></div>
+          <div><dt>Milieu défensif</dt><dd>59,75 <span>/ 100</span></dd></div>
+        </dl>
+        <p>La fiche affiche les points apportés par chaque dimension. Le classement peut être filtré pour comparer des joueurs évalués avec les mêmes poids. L’analyse de sensibilité indique l’effet d’un transfert de 10 points de pondération entre deux dimensions.</p>
+
+        <h3>Exemple complet · Évaluation d’un milieu central organisateur</h3>
+        <p>Avec les statistiques ci-dessous, le moteur actuel obtient <strong>60,38 sur 100, catégorie « Moyen »</strong>. La création est la dimension la mieux notée (81,14) et la défense la moins bien notée (42,04). L’exemple fourni obtient <strong>60,43</strong> avec ses propres notes de dimension. Les deux calculs sont présentés ci-dessous.</p>
+
+        <h4>1. Statistiques du joueur</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Métrique</th><th scope="col">Valeur saisie</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Précision des passes</th><td>82 %</td></tr>
+              <tr><th scope="row">Passes clés</th><td>2,1 / 90 min</td></tr>
+              <tr><th scope="row">Passes progressives</th><td>7,2 / 90 min</td></tr>
+              <tr><th scope="row">Courses progressives</th><td>3,4 / 90 min</td></tr>
+              <tr><th scope="row">Possessions récupérées</th><td>6,8 / 90 min</td></tr>
+              <tr><th scope="row">Interceptions</th><td>1,8 / 90 min</td></tr>
+              <tr><th scope="row">xA</th><td>0,18 / 90 min</td></tr>
+              <tr><th scope="row">Buts + passes décisives</th><td>0,25 / 90 min</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>2. Fuzzification</h4>
+        <p>La précision de 82 % devient 62,96 sur l’échelle normalisée. Pour « Moyen », le triangle (30, 50, 70) donne (70 − 62,96) ÷ (70 − 50) ≈ <strong>0,35</strong>. Pour « Élevé », le trapèze (55, 75, 100, 100) donne (62,96 − 55) ÷ (75 − 55) ≈ <strong>0,40</strong>. Le degré « Faible » vaut <strong>0</strong>. Ces degrés décrivent l’appartenance à chaque niveau et peuvent avoir une somme différente de 1.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Entrée</th><th scope="col">Valeur normalisée</th><th scope="col">Faible</th><th scope="col">Moyen</th><th scope="col">Élevé</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Précision</th><td>62,96</td><td>0</td><td>0,35</td><td>0,40</td></tr>
+              <tr><th scope="row">Passes progressives</th><td>65,00</td><td>0</td><td>0,25</td><td>0,50</td></tr>
+              <tr><th scope="row">Courses progressives</th><td>48,00</td><td>0</td><td>0,90</td><td>0</td></tr>
+              <tr><th scope="row">Indice de création</th><td>78,70</td><td>0</td><td>0</td><td>1</td></tr>
+              <tr><th scope="row">Possessions récupérées</th><td>54,29</td><td>0</td><td>0,79</td><td>0</td></tr>
+              <tr><th scope="row">Interceptions</th><td>37,14</td><td>0,39</td><td>0,36</td><td>0</td></tr>
+              <tr><th scope="row">Indice offensif</th><td>54,50</td><td>0</td><td>0,77</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>3. Inférence · Les règles qui s’activent</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Dimension</th><th scope="col">Condition</th><th scope="col">Sortie</th><th scope="col">Activation arrondie</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Distribution</th><td>Précision moyenne</td><td>Moyen</td><td>0,35</td></tr>
+              <tr><th scope="row">Distribution</th><td>Précision élevée</td><td>Élevé</td><td>0,40</td></tr>
+              <tr><th scope="row">Progression</th><td>Passes moyennes ET courses moyennes</td><td>Moyen</td><td>MIN(0,25 ; 0,90) = 0,25</td></tr>
+              <tr><th scope="row">Progression</th><td>Passes élevées ET courses moyennes</td><td>Bon</td><td>MIN(0,50 ; 0,90) = 0,50</td></tr>
+              <tr><th scope="row">Création</th><td>Indice de création élevé</td><td>Élevé</td><td>1</td></tr>
+              <tr><th scope="row">Défense</th><td>Récupérations moyennes ET interceptions faibles</td><td>Modéré</td><td>MIN(0,79 ; 0,39) = 0,39</td></tr>
+              <tr><th scope="row">Défense</th><td>Récupérations moyennes ET interceptions moyennes</td><td>Moyen</td><td>MIN(0,79 ; 0,36) = 0,36</td></tr>
+              <tr><th scope="row">Offensif</th><td>Indice offensif moyen</td><td>Moyen</td><td>0,77</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>4. Défuzzification · Calcul de la note de création</h4>
+        <p>L’indice de création vaut 0,65 × 2,1 + 7 × 0,18 = 2,625, soit <strong>78,70</strong> après normalisation. La règle « indice élevé → création élevée » s’active à 1. Sa courbe de sortie a les points (54, 72, 100, 100). Elle comprend un triangle d’aire 9 centré à 66 et un rectangle d’aire 28 centré à 86. Le centre de gravité vaut <strong>(9 × 66 + 28 × 86) ÷ (9 + 28) ≈ 81,14</strong>.</p>
+        <p>Quand plusieurs règles activent une dimension, le moteur prend le maximum de leurs courbes tronquées avant de calculer le centre de gravité. Le degré d’activation concerne les conditions d’une règle. Les degrés affichés pour la note de sortie sont calculés ensuite, à partir de cette note.</p>
+
+        <h4>5. Score global et catégorie</h4>
+        <p>Je multiplie chacune des cinq notes par le poids de la dimension dans le profil Organisateur. La somme est calculée avant les arrondis d’affichage.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Dimension</th><th scope="col">Note actuelle</th><th scope="col">Poids</th><th scope="col">Contribution actuelle</th><th scope="col">Note de l’exemple fourni</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Distribution</th><td>63,71</td><td>20 %</td><td>12,74</td><td>63,84</td></tr>
+              <tr><th scope="row">Progression</th><td>60,42</td><td>25 %</td><td>15,11</td><td>60,42</td></tr>
+              <tr><th scope="row">Création</th><td>81,14</td><td>20 %</td><td>16,23</td><td>81,26</td></tr>
+              <tr><th scope="row">Défense</th><td>42,04</td><td>15 %</td><td>6,31</td><td>42,04</td></tr>
+              <tr><th scope="row">Offensif</th><td>50,00</td><td>20 %</td><td>10,00</td><td>50,00</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row">Total pondéré</th><td></td><td>100 %</td><td><strong>60,38</strong></td><td><strong>60,43</strong></td></tr></tfoot>
+          </table>
+        </div>
+        <p>Le total de l’exemple fourni se vérifie avec ses notes. 63,84 × 0,20 + 60,42 × 0,25 + 81,26 × 0,20 + 42,04 × 0,15 + 50 × 0,20 = <strong>60,431</strong>. Dans le modèle actuel, le score de 60,38 appartient à « Moyen » à environ <strong>0,48</strong> et à « Bon » à environ <strong>0,17</strong>. Le moteur retient le degré le plus élevé, ce qui donne la catégorie <strong>Moyen</strong>.</p>
+
+        <h3>Ce qui rend le système configurable</h3>
+        <p>L’éditeur permet d’ajouter, de modifier ou de supprimer une métrique et une règle du modèle CM. Lorsqu’une version est publiée, la fiche et le modèle CSV se construisent à partir de ses métriques. Une évaluation garde sa version d’origine, ce qui permet de retrouver ses seuils et ses règles.</p>
+        <p>Les configurations fournies servent à la démonstration. Pour un usage de recrutement, il faut confirmer les mesures, étalonner les paramètres sur des données réelles et confronter les résultats à des analyses de match.</p>
+      </article>
+    </section>

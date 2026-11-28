@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<!-- Généré depuis templates/layout.html et pages/ par build.py. -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CM Fuzzy — Scouting des milieux centraux</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/player.css">
+  <link rel="stylesheet" href="css/ranking.css">
+  <link rel="stylesheet" href="css/rules.css">
+  <link rel="stylesheet" href="css/presentation.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">CM</div>
+      <div>
+        <strong>CM Fuzzy</strong>
+        <span>Football analytics</span>
+      </div>
+    </div>
+
+    <nav>
+      <button class="nav-item active" data-view="dashboard">
+        <span class="nav-icon">⌂</span> Tableau de bord
+      </button>
+      <button class="nav-item" data-view="player">
+        <span class="nav-icon">＋</span> Nouveau joueur
+      </button>
+      <button class="nav-item" data-view="ranking">
+        <span class="nav-icon">≡</span> Classement
+      </button>
+      <button class="nav-item" data-view="rules">
+        <span class="nav-icon">◈</span> Moteur flou
+      </button>
+      <button class="nav-item" data-view="presentation">
+        <span class="nav-icon" aria-hidden="true">▤</span> Présentation
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="status-dot"></span>
+      Moteur Mamdani actif
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Analyse tactique</p>
+        <h1 id="page-title">Tableau de bord</h1>
+      </div>
+      <div class="header-actions global-actions">
+        <button class="btn ghost" id="template-btn">Modèle CSV</button>
+        <button class="btn ghost" id="import-btn">Importer CSV</button>
+        <button class="btn primary" id="new-player-btn">Nouveau joueur</button>
+        <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+      </div>
+    </header>
+    <div class="workspace-bar">
+      <label>Modèle de milieu central <select id="model-select"></select></label>
+      <p id="workspace-status" class="feedback" role="status"></p>
+      <p id="import-status" class="feedback" role="status"></p>
+    </div>
+
+    <section id="dashboard-view" class="view active">
+      <div class="kpi-grid">
+        <article class="kpi card">
+          <span class="kpi-label">Joueurs analysés</span>
+          <strong id="kpi-players">0</strong>
+          <span class="kpi-trend">Base active</span>
+        </article>
+        <article class="kpi card">
+          <span class="kpi-label">Meilleur score</span>
+          <strong id="kpi-best">—</strong>
+          <span class="kpi-trend positive" id="kpi-best-name">Aucun joueur</span>
+        </article>
+        <article class="kpi card">
+          <span class="kpi-label">Score moyen</span>
+          <strong id="kpi-average">—</strong>
+          <span class="kpi-trend">Sur 100</span>
+        </article>
+        <article class="kpi card">
+          <span class="kpi-label">Modèle actif</span>
+          <strong class="kpi-small" id="kpi-profile">—</strong>
+          <span class="kpi-trend">Poste ou profil filtré</span>
+        </article>
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="card panel ranking-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Classement</p>
+              <h2>Meilleurs scores du poste</h2>
+            </div>
+            <button class="text-button" data-view-target="ranking">Voir tout →</button>
+          </div>
+          <div id="top-ranking"></div>
+        </article>
+
+        <article class="card panel radar-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Comparaison</p>
+              <h2 id="radar-title">Profil type</h2>
+            </div>
+            <select id="radar-player" aria-label="Joueur affiché sur le radar"></select>
+          </div>
+          <div id="radar-chart"></div>
+        </article>
+      </div>
+
+      <article class="card panel insight-panel">
+        <div class="insight-icon">i</div>
+        <div>
+          <strong>Lecture méthodologique</strong>
+          <p>Le score est une estimation contextuelle. Il dépend des seuils, des poids et du filtre de minutes jouées.</p>
+        </div>
+        <button class="text-button insight-link" data-view-target="presentation">Présentation du projet →</button>
+      </article>
+    </section>
+
+    <section id="player-view" class="view">
+      <div class="form-layout">
+        <article class="card panel player-form-panel">
+          <div class="panel-header">
+            <div><p class="eyebrow">Saisie manuelle</p><h2>Nouvelle évaluation</h2></div>
+          </div>
+          <p id="player-model"></p>
+          <form id="player-form">
+            <div class="form-grid identity-grid">
+              <label>Nom du joueur <input name="name" required placeholder="Ex. A. Diallo"></label>
+              <label>Minutes jouées <input name="minutes" type="number" min="0" step="1" value="900" required></label>
+              <label id="player-profile-field">Profil tactique <select name="profile" id="profile-select"></select></label>
+            </div>
+            <div class="stats-section">
+              <h3>Métriques du poste</h3>
+              <div class="form-grid stats-grid" id="player-fields"></div>
+            </div>
+            <p class="feedback" id="player-feedback" role="alert"></p>
+            <div class="form-actions">
+              <button type="button" class="btn ghost" id="cancel-player">Annuler</button>
+              <button type="submit" class="btn primary">Calculer l’évaluation</button>
+            </div>
+          </form>
+        </article>
+        <aside class="card panel result-panel" id="player-result" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <section id="ranking-view" class="view">
+      <article class="card panel">
+        <div class="panel-header">
+          <h2>Classement du modèle actif</h2>
+          <div class="header-actions">
+            <button class="btn ghost" id="export-csv">Exporter CSV</button>
+            <button class="btn ghost" id="export-pdf">Imprimer le classement</button>
+          </div>
+        </div>
+        <div class="ranking-toolbar">
+          <label>Rechercher <input id="player-search" type="search" placeholder="Nom du joueur…"></label>
+          <label id="ranking-profile-field">Profil <select id="ranking-profile"></select></label>
+          <label>Minutes minimum <input id="minimum-minutes" type="number" min="0" step="1" value="900"></label>
+        </div>
+        <p id="ranking-summary" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead id="ranking-head"></thead>
+            <tbody id="ranking-body"></tbody>
+          </table>
+        </div>
+      </article>
+      <article class="card panel sensitivity-panel">
+        <h2>Analyse de sensibilité</h2>
+        <div id="sensitivity-list"></div>
+      </article>
+    </section>
+
+    <section id="rules-view" class="view">
+      <article class="card panel config-panel">
+        <div class="panel-header">
+          <div><p class="eyebrow">Configuration</p><h2 id="config-title">Modèle du milieu central</h2></div>
+          <div class="config-actions">
+            <button type="button" class="btn ghost" id="config-copy">Dupliquer ce modèle</button>
+            <button type="button" class="btn ghost" id="config-new">Nouveau modèle CM</button>
+          </div>
+        </div>
+        <p>Modifiez le brouillon, vérifiez-le puis publiez une version. Les évaluations existantes restent associées à leur version d’origine.</p>
+        <form id="post-form" class="config-grid">
+          <label>Libellé du modèle <input name="label" required></label>
+          <label>Minutes minimum <input name="minimumMinutes" type="number" min="0" step="1" required></label>
+          <div class="config-actions config-wide">
+            <button class="btn ghost" type="submit">Mettre à jour le modèle dans le brouillon</button>
+          </div>
+        </form>
+
+        <details class="config-group" open>
+          <summary>Métriques, unités et fonctions d’appartenance</summary>
+          <form id="metric-form" class="config-grid">
+            <label>Métrique <select id="metric-picker"></select></label>
+            <label>Identifiant <input name="id" required placeholder="ex. duels"></label>
+            <label>Libellé <input name="label" required></label>
+            <label>Unité <input name="unit" placeholder="ex. %"></label>
+            <label>Minimum valide <input name="min" type="number" step="any" required></label>
+            <label>Maximum valide <input name="max" type="number" step="any" required></label>
+            <label>Normalisation facultative (min, max) <input name="scale" placeholder="ex. 30, 85"></label>
+            <label>Sens <select name="direction"><option value="higher">Plus élevé = mieux</option><option value="lower">Plus faible = mieux</option></select></label>
+            <label>Valeur d’exemple <input name="example" type="number" step="any"></label>
+            <label class="config-wide">Catégories. Une ligne par catégorie au format <code>id | libellé | points</code>
+              <textarea name="terms" rows="4" required placeholder="low | Faible | 0, 0, 25, 45"></textarea>
+            </label>
+            <p class="config-wide">Trois points définissent un triangle, quatre un trapèze. Les points suivent la plage brute, ou 0–100 si la normalisation est activée.</p>
+            <div class="config-actions config-wide">
+              <button type="submit" class="btn primary">Ajouter ou modifier la métrique</button>
+              <button type="button" class="btn ghost" id="metric-remove">Supprimer la métrique</button>
+            </div>
+          </form>
+          <div id="membership-chart"></div>
+        </details>
+
+        <details class="config-group" open>
+          <summary>Règles de Mamdani</summary>
+          <form id="rule-form" class="config-grid">
+            <label>Étape <select id="rule-node"></select></label>
+            <label>Règle <select id="rule-picker"></select></label>
+            <label>Opérateur <select name="op"><option value="and">ET (minimum)</option><option value="or">OU (maximum)</option></select></label>
+            <label>Conclusion <select name="then" id="rule-output" required></select></label>
+            <label class="config-wide">Conditions. Une ligne au format <code>variable = catégorie</code>
+              <textarea name="when" rows="4" required></textarea>
+            </label>
+            <p class="config-wide" id="rule-variables"></p>
+            <div class="config-actions config-wide">
+              <button type="submit" class="btn primary">Ajouter ou modifier la règle</button>
+              <button type="button" class="btn ghost" id="rule-remove">Supprimer la règle</button>
+            </div>
+          </form>
+        </details>
+
+        <details class="config-group" open>
+          <summary>Catégories finales et pondérations</summary>
+          <form id="output-form" class="config-grid">
+            <label class="config-wide">Catégories de sortie. Une ligne au format <code>id | libellé | points</code> sur 0–100
+              <textarea name="categories" rows="5" required></textarea>
+            </label>
+            <label id="output-profile-field">Profil à pondérer <select id="output-profile"></select></label>
+            <p id="output-note"></p>
+            <div id="output-weights" class="config-grid config-wide"></div>
+            <div class="config-actions config-wide">
+              <button class="btn ghost" type="submit">Mettre à jour les sorties dans le brouillon</button>
+            </div>
+          </form>
+        </details>
+
+        <details class="config-group" open>
+          <summary>Configuration complète et paramètres de sortie</summary>
+          <p>Le JSON permet aussi de modifier les sous-systèmes, les formules, les profils, les poids et les catégories finales. Pour reprendre les contrôles guidés après édition du JSON, cliquez sur « Relire le brouillon ».</p>
+          <label>Configuration JSON <textarea id="config-json" rows="14" spellcheck="false"></textarea></label>
+          <div class="config-actions">
+            <button type="button" class="btn ghost" id="config-reload">Relire le brouillon</button>
+            <button type="button" class="btn ghost" id="config-check">Vérifier</button>
+            <button type="button" class="btn primary" id="config-save">Publier une version</button>
+          </div>
+        </details>
+
+        <p id="config-status" class="feedback" role="status" aria-live="polite"></p>
+        <details class="config-group">
+          <summary>Sauvegardes JSON</summary>
+          <p>Un modèle exporté peut être publié dans un autre espace. L’import d’une sauvegarde complète remplace l’espace de travail après confirmation.</p>
+          <div class="config-actions">
+            <button type="button" class="btn ghost" id="config-export">Exporter le modèle</button>
+            <label>Importer un modèle <input type="file" id="config-import" accept=".json,application/json"></label>
+            <button type="button" class="btn ghost" id="workspace-export">Exporter l’espace</button>
+            <label>Restaurer un espace <input type="file" id="workspace-import" accept=".json,application/json"></label>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <section id="presentation-view" class="view" aria-labelledby="presentation-title">
+      <article class="card presentation-document">
+        <h2 id="presentation-title" tabindex="-1">CM Fuzzy · Évaluer les milieux centraux</h2>
+        <p class="presentation-intro">Comment comparer des milieux centraux à partir d’indicateurs qui n’ont ni les mêmes unités ni la même importance ? CM Fuzzy calcule leur adéquation sur 100 avec un modèle de logique floue.</p>
+        <p>J’ai séparé les données des joueurs de la définition du modèle CM. Un recruteur peut modifier ses métriques, plages, catégories et règles, puis publier ses réglages. Il peut ensuite saisir un joueur ou importer plusieurs lignes et lire la trace qui explique les résultats.</p>
+
+        <h3>Les métriques d’un milieu central</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Dimension</th><th scope="col">Indicateurs</th><th scope="col">Ce qu’ils décrivent</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Distribution</th><td>Précision des passes (%)</td><td>Proportion de passes réussies.</td></tr>
+              <tr><th scope="row">Progression</th><td>Passes et courses progressives / 90</td><td>Avance du ballon vers le but adverse, par la passe et par la conduite.</td></tr>
+              <tr><th scope="row">Création</th><td>Passes clés et xA / 90</td><td>Volume de passes menant à un tir et valeur estimée des occasions créées.</td></tr>
+              <tr><th scope="row">Défense</th><td>Possessions récupérées et interceptions / 90</td><td>Reconquête du ballon et lecture des passes adverses.</td></tr>
+              <tr><th scope="row">Offensif</th><td>xA et buts + passes décisives / 90</td><td>Production offensive attendue et contributions directes aux buts.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Par exemple, 36 interceptions en 1 800 minutes correspondent à 1,8 interception par 90 minutes. Les valeurs par 90 sont préparées avant la saisie. Le seuil de minutes sert au classement et peut être modifié séparément du modèle d’évaluation.</p>
+        <p>L’indice de création du modèle CM combine <strong>0,65 × passes clés + 7 × xA</strong>. Son indice offensif combine <strong>70 × xA + 35 × (buts + passes décisives)</strong>. Les deux indices sont ensuite normalisés. Ces coefficients sont des choix de modélisation. Lors de la calibration, il faut mesurer l’effet du xA, présent dans deux dimensions.</p>
+
+        <h3>Pourquoi la logique floue ?</h3>
+        <p>Une règle à seuil brutal peut classer différemment deux valeurs presque identiques. Ici, une valeur peut appartenir à plusieurs niveaux à la fois. Une fonction triangulaire définit un niveau moyen avec une montée puis une descente. Un trapèze permet aussi un plateau où le degré d’appartenance vaut 1. Les degrés sont compris entre 0 et 1.</p>
+        <p class="presentation-example"><strong>Exemple de normalisation.</strong> Dans le modèle CM, la précision des passes est normalisée entre 65 % et 92 %. Les 82 % de Y. Koné donnent 100 × (82 − 65) ÷ (92 − 65) ≈ <strong>62,96</strong>. Sur l’échelle normalisée, ses degrés sont d’environ <strong>0,35 pour « moyen »</strong> et <strong>0,40 pour « élevé »</strong>. Ils activent des règles différentes.</p>
+
+        <h3>Comment Mamdani transforme ces degrés en note</h3>
+        <h4>Activer les règles</h4>
+        <p>Une règle relie des conditions à une catégorie de sortie. Le moteur utilise <strong>MIN</strong> pour relier des conditions par ET et <strong>MAX</strong> pour les relier par OU. Une condition de degré 0,8 ET une autre de degré 0,4 activent leur règle à 0,4.</p>
+        <h4>Agréger et défuzzifier</h4>
+        <p>Le moteur tronque la courbe de sortie de chaque règle à sa force d’activation. Sur chaque point de la plage, il retient la plus grande hauteur parmi les courbes tronquées. Le <strong>centre de gravité</strong> de la courbe résultante donne la note numérique. Si aucune règle ne s’active, la fiche précise que la dimension ne peut pas être calculée.</p>
+        <div class="presentation-example">
+          <p><strong>Progression de L. Martin.</strong> Ses 9,1 passes et 4,2 courses progressives par 90 deviennent <strong>88,75</strong> et <strong>64</strong>. Le premier indicateur appartient au niveau élevé avec un degré de 1. Le second est moyen à 0,30 et élevé à 0,45.</p>
+          <ul>
+            <li>La règle « élevé ET élevé » active la sortie élevée à <strong>0,45</strong>.</li>
+            <li>La règle « élevé ET moyen » active la sortie bonne à <strong>0,30</strong>.</li>
+            <li>Après agrégation et calcul du centre de gravité, la progression vaut <strong>72,42 sur 100</strong>.</li>
+          </ul>
+        </div>
+
+        <section aria-labelledby="presentation-rules-title">
+          <h3 id="presentation-rules-title">Toutes les règles SI–ALORS du modèle</h3>
+          <p id="presentation-rules-context"></p>
+          <p>Chaque tableau associe les conditions à une catégorie de sortie. L’opérateur ET prend le plus petit degré d’appartenance. L’opérateur OU prend le plus grand.</p>
+          <div id="presentation-rule-list"></div>
+          <p>Les indices de création et d’apport offensif sont calculés par les formules présentées plus haut. Les exemples chiffrés de cette page utilisent le modèle CM d’origine.</p>
+        </section>
+
+        <h3>Un même joueur, trois rôles de milieu central</h3>
+        <p>La note globale du milieu central est une somme pondérée des cinq dimensions floues. Chez l’organisateur, la défense pèse 15 %. Chez le milieu défensif, elle pèse 40 %. Les métriques de T. Silva restent identiques dans les trois calculs.</p>
+        <dl class="presentation-scores">
+          <div><dt>Organisateur</dt><dd>68,70 <span>/ 100</span></dd></div>
+          <div><dt>Box-to-box</dt><dd>64,48 <span>/ 100</span></dd></div>
+          <div><dt>Milieu défensif</dt><dd>59,75 <span>/ 100</span></dd></div>
+        </dl>
+        <p>La fiche affiche les points apportés par chaque dimension. Le classement peut être filtré pour comparer des joueurs évalués avec les mêmes poids. L’analyse de sensibilité indique l’effet d’un transfert de 10 points de pondération entre deux dimensions.</p>
+
+        <h3>Exemple complet · Évaluation d’un milieu central organisateur</h3>
+        <p>Avec les statistiques ci-dessous, le moteur actuel obtient <strong>60,38 sur 100, catégorie « Moyen »</strong>. La création est la dimension la mieux notée (81,14) et la défense la moins bien notée (42,04). L’exemple fourni obtient <strong>60,43</strong> avec ses propres notes de dimension. Les deux calculs sont présentés ci-dessous.</p>
+
+        <h4>1. Statistiques du joueur</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Métrique</th><th scope="col">Valeur saisie</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Précision des passes</th><td>82 %</td></tr>
+              <tr><th scope="row">Passes clés</th><td>2,1 / 90 min</td></tr>
+              <tr><th scope="row">Passes progressives</th><td>7,2 / 90 min</td></tr>
+              <tr><th scope="row">Courses progressives</th><td>3,4 / 90 min</td></tr>
+              <tr><th scope="row">Possessions récupérées</th><td>6,8 / 90 min</td></tr>
+              <tr><th scope="row">Interceptions</th><td>1,8 / 90 min</td></tr>
+              <tr><th scope="row">xA</th><td>0,18 / 90 min</td></tr>
+              <tr><th scope="row">Buts + passes décisives</th><td>0,25 / 90 min</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>2. Fuzzification</h4>
+        <p>La précision de 82 % devient 62,96 sur l’échelle normalisée. Pour « Moyen », le triangle (30, 50, 70) donne (70 − 62,96) ÷ (70 − 50) ≈ <strong>0,35</strong>. Pour « Élevé », le trapèze (55, 75, 100, 100) donne (62,96 − 55) ÷ (75 − 55) ≈ <strong>0,40</strong>. Le degré « Faible » vaut <strong>0</strong>. Ces degrés décrivent l’appartenance à chaque niveau et peuvent avoir une somme différente de 1.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Entrée</th><th scope="col">Valeur normalisée</th><th scope="col">Faible</th><th scope="col">Moyen</th><th scope="col">Élevé</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Précision</th><td>62,96</td><td>0</td><td>0,35</td><td>0,40</td></tr>
+              <tr><th scope="row">Passes progressives</th><td>65,00</td><td>0</td><td>0,25</td><td>0,50</td></tr>
+              <tr><th scope="row">Courses progressives</th><td>48,00</td><td>0</td><td>0,90</td><td>0</td></tr>
+              <tr><th scope="row">Indice de création</th><td>78,70</td><td>0</td><td>0</td><td>1</td></tr>
+              <tr><th scope="row">Possessions récupérées</th><td>54,29</td><td>0</td><td>0,79</td><td>0</td></tr>
+              <tr><th scope="row">Interceptions</th><td>37,14</td><td>0,39</td><td>0,36</td><td>0</td></tr>
+              <tr><th scope="row">Indice offensif</th><td>54,50</td><td>0</td><td>0,77</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>3. Inférence · Les règles qui s’activent</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Dimension</th><th scope="col">Condition</th><th scope="col">Sortie</th><th scope="col">Activation arrondie</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Distribution</th><td>Précision moyenne</td><td>Moyen</td><td>0,35</td></tr>
+              <tr><th scope="row">Distribution</th><td>Précision élevée</td><td>Élevé</td><td>0,40</td></tr>
+              <tr><th scope="row">Progression</th><td>Passes moyennes ET courses moyennes</td><td>Moyen</td><td>MIN(0,25 ; 0,90) = 0,25</td></tr>
+              <tr><th scope="row">Progression</th><td>Passes élevées ET courses moyennes</td><td>Bon</td><td>MIN(0,50 ; 0,90) = 0,50</td></tr>
+              <tr><th scope="row">Création</th><td>Indice de création élevé</td><td>Élevé</td><td>1</td></tr>
+              <tr><th scope="row">Défense</th><td>Récupérations moyennes ET interceptions faibles</td><td>Modéré</td><td>MIN(0,79 ; 0,39) = 0,39</td></tr>
+              <tr><th scope="row">Défense</th><td>Récupérations moyennes ET interceptions moyennes</td><td>Moyen</td><td>MIN(0,79 ; 0,36) = 0,36</td></tr>
+              <tr><th scope="row">Offensif</th><td>Indice offensif moyen</td><td>Moyen</td><td>0,77</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>4. Défuzzification · Calcul de la note de création</h4>
+        <p>L’indice de création vaut 0,65 × 2,1 + 7 × 0,18 = 2,625, soit <strong>78,70</strong> après normalisation. La règle « indice élevé → création élevée » s’active à 1. Sa courbe de sortie a les points (54, 72, 100, 100). Elle comprend un triangle d’aire 9 centré à 66 et un rectangle d’aire 28 centré à 86. Le centre de gravité vaut <strong>(9 × 66 + 28 × 86) ÷ (9 + 28) ≈ 81,14</strong>.</p>
+        <p>Quand plusieurs règles activent une dimension, le moteur prend le maximum de leurs courbes tronquées avant de calculer le centre de gravité. Le degré d’activation concerne les conditions d’une règle. Les degrés affichés pour la note de sortie sont calculés ensuite, à partir de cette note.</p>
+
+        <h4>5. Score global et catégorie</h4>
+        <p>Je multiplie chacune des cinq notes par le poids de la dimension dans le profil Organisateur. La somme est calculée avant les arrondis d’affichage.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Dimension</th><th scope="col">Note actuelle</th><th scope="col">Poids</th><th scope="col">Contribution actuelle</th><th scope="col">Note de l’exemple fourni</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Distribution</th><td>63,71</td><td>20 %</td><td>12,74</td><td>63,84</td></tr>
+              <tr><th scope="row">Progression</th><td>60,42</td><td>25 %</td><td>15,11</td><td>60,42</td></tr>
+              <tr><th scope="row">Création</th><td>81,14</td><td>20 %</td><td>16,23</td><td>81,26</td></tr>
+              <tr><th scope="row">Défense</th><td>42,04</td><td>15 %</td><td>6,31</td><td>42,04</td></tr>
+              <tr><th scope="row">Offensif</th><td>50,00</td><td>20 %</td><td>10,00</td><td>50,00</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row">Total pondéré</th><td></td><td>100 %</td><td><strong>60,38</strong></td><td><strong>60,43</strong></td></tr></tfoot>
+          </table>
+        </div>
+        <p>Le total de l’exemple fourni se vérifie avec ses notes. 63,84 × 0,20 + 60,42 × 0,25 + 81,26 × 0,20 + 42,04 × 0,15 + 50 × 0,20 = <strong>60,431</strong>. Dans le modèle actuel, le score de 60,38 appartient à « Moyen » à environ <strong>0,48</strong> et à « Bon » à environ <strong>0,17</strong>. Le moteur retient le degré le plus élevé, ce qui donne la catégorie <strong>Moyen</strong>.</p>
+
+        <h3>Ce qui rend le système configurable</h3>
+        <p>L’éditeur permet d’ajouter, de modifier ou de supprimer une métrique et une règle du modèle CM. Lorsqu’une version est publiée, la fiche et le modèle CSV se construisent à partir de ses métriques. Une évaluation garde sa version d’origine, ce qui permet de retrouver ses seuils et ses règles.</p>
+        <p>Les configurations fournies servent à la démonstration. Pour un usage de recrutement, il faut confirmer les mesures, étalonner les paramètres sur des données réelles et confronter les résultats à des analyses de match.</p>
+      </article>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="js/fuzzy.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/evaluation.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ranking.js"></script>
+  <script src="js/csv.js"></script>
+  <script src="js/ui/dom.js"></script>
+  <script src="js/ui/navigation.js"></script>
+  <script src="js/ui/dashboard.js"></script>
+  <script src="js/ui/player.js"></script>
+  <script src="js/ui/ranking.js"></script>
+  <script src="js/ui/rules.js"></script>
+  <script src="js/ui/presentation.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

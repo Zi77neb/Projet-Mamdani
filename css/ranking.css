@@ -1,0 +1,18 @@
+.ranking-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: -2px 0 12px; }
+.search-field { width: 220px; }
+.search-field input { height: 36px; background: #fafcfb; }
+.filter-chips { display: flex; gap: 6px; }
+.filter-chip { height: 34px; border: 1px solid var(--line); border-radius: 18px; background: white; color: var(--muted); padding: 0 11px; font-size: 10px; font-weight: 750; cursor: pointer; }
+.filter-chip:hover { border-color: #b7c5bc; }
+.filter-chip.active { background: var(--green-pale); border-color: #cbe1d3; color: var(--green-dark); }
+
+.table-category { color: var(--green-dark); font-weight: 800; text-transform: capitalize; }
+.sensitivity-panel { margin-top: 14px; }
+#sensitivity-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.sensitivity-item { border: 1px solid #edf1ee; border-radius: 8px; padding: 12px; }
+.sensitivity-item span { color: var(--muted); font-size: 9px; display: block; }
+.sensitivity-item strong { display: block; font-size: 18px; margin: 7px 0 3px; }
+
+@media (max-width: 1050px) {
+  #sensitivity-list { grid-template-columns: repeat(2, 1fr); }
+}
