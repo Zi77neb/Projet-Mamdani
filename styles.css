@@ -17,7 +17,9 @@ body {
   margin: 0;
   font-family: Inter, "Segoe UI", Arial, sans-serif;
   color: var(--ink);
-  background: var(--canvas);
+  background-color: var(--canvas);
+  background-image: linear-gradient(rgba(31,138,88,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(31,138,88,.025) 1px, transparent 1px);
+  background-size: 28px 28px;
   display: flex;
   min-height: 100vh;
 }

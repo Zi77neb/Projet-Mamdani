@@ -30,6 +30,26 @@
 .presentation-scores dd { margin: 0; font-size: clamp(20px, 4vw, 32px); font-weight: 800; }
 .presentation-scores dd span { font-size: 12px; font-weight: 600; }
 
+.presentation-hero { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 22px; }
+.presentation-hero h2 { max-width: 720px; }
+.presentation-hero > p:last-child { max-width: 680px; color: var(--muted); }
+.presentation-flow { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; margin: 20px 0 30px; }
+.presentation-flow div { min-height: 118px; border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: #fff; }
+.presentation-flow span { display: block; color: var(--green); font-size: 10px; font-weight: 800; }
+.presentation-flow strong, .presentation-flow small { display: block; }
+.presentation-flow strong { margin: 20px 0 5px; font-size: 12px; }
+.presentation-flow small { color: var(--muted); line-height: 1.45; }
+.presentation-warning { border-left: 3px solid var(--amber); background: #fffaf0; padding: 12px 14px; border-radius: 0 8px 8px 0; }
+.presentation-profiles, .presentation-decisions { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+.presentation-decisions { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.presentation-profiles div, .presentation-decisions div { min-height: 92px; border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: #fafcfb; }
+.presentation-profiles strong, .presentation-profiles span, .presentation-decisions strong, .presentation-decisions span { display: block; }
+.presentation-profiles strong, .presentation-decisions strong { color: var(--green-dark); }
+.presentation-profiles span, .presentation-decisions span { margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+
 @media (max-width: 760px) {
   .presentation-scores { grid-template-columns: 1fr; }
+  .presentation-flow { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .presentation-profiles { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .presentation-decisions { grid-template-columns: 1fr; }
 }

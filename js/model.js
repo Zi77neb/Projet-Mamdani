@@ -39,9 +39,23 @@ CMFuzzy.model = (() => {
       "Définissez au moins une métrique et la liste des étapes de calcul.");
     requireValue(config.minimumMinutes === undefined ||
       (Number.isInteger(config.minimumMinutes) && config.minimumMinutes >= 0), "Le seuil de minutes doit être un entier positif ou nul.");
+
+    // Données brutes saisies (comptages)
+    const rawIds = new Set();
+    requireValue(config.raw === undefined || Array.isArray(config.raw), "Les données brutes doivent être une liste.");
+    for (const item of config.raw ?? []) {
+      requireValue(object(item) && validId(item.id) && text(item.label) && range(item.range) && !rawIds.has(item.id),
+        "Donnée brute : identifiant, libellé ou plage absent, invalide ou répété.");
+      if (item.optional !== undefined) requireValue(typeof item.optional === "boolean", item.id + " : optionnalité invalide.");
+      if (item.example !== undefined) requireValue(finite(item.example)
+        && item.example >= item.range[0] && item.example <= item.range[1], item.id + " : exemple hors plage.");
+      rawIds.add(item.id);
+    }
+
     const variables = new Map();
     function add(variable, kind) {
-      requireValue(object(variable) && validId(variable.id) && text(variable.label) && !variables.has(variable.id),
+      requireValue(object(variable) && validId(variable.id) && text(variable.label) && !variables.has(variable.id)
+        && !rawIds.has(variable.id),
         kind + " : identifiant ou libellé absent, invalide ou répété.");
       requireValue(range(variable.range), variable.id + " : plage invalide.");
       if (variable.scale !== undefined) requireValue(range(variable.scale), variable.id + " : échelle de normalisation invalide.");
@@ -56,6 +70,14 @@ CMFuzzy.model = (() => {
         metric.id + " : le sens lower demande une échelle de normalisation.");
       if (metric.example !== undefined) requireValue(finite(metric.example)
         && metric.example >= metric.range[0] && metric.example <= metric.range[1], metric.id + " : exemple hors plage.");
+      if (metric.from !== undefined) {
+        requireValue(object(metric.from), metric.id + " : formule invalide.");
+        const {type, num, den, of, possession} = metric.from;
+        requireValue(type === "ratio" ? rawIds.has(num) && rawIds.has(den) && num !== den
+          : type === "per90" ? rawIds.has(of)
+          : type === "padj" ? rawIds.has(of) && rawIds.has(possession)
+          : false, metric.id + " : formule invalide (donnée brute inconnue).");
+      }
       variables.set(metric.id, variable);
     }
     for (const node of config.nodes) {
@@ -83,24 +105,29 @@ CMFuzzy.model = (() => {
       variables.set(node.id, {...variable,inferred:!isDerived});
     }
 
+    const isScore = output => output?.inferred && output.bounds[0] === 0 && output.bounds[1] === 100;
     const final = config.final;
     requireValue(object(final), "Définissez le résultat final.");
     validateTerms(final.categories, [0,100], "Catégories finales");
     if (final.output !== undefined) {
-      const output = variables.get(final.output);
-      requireValue(output?.inferred && output.bounds[0] === 0 && output.bounds[1] === 100 && final.profiles === undefined,
-        "La sortie finale doit être une étape Mamdani sur 0–100 et exclut les profils pondérés.");
+      requireValue(isScore(variables.get(final.output)) && final.profiles === undefined,
+        "La sortie finale doit être une étape Mamdani sur 0–100 et exclut les profils.");
     } else {
-      requireValue(Array.isArray(final.profiles) && final.profiles.length, "Ajoutez au moins un profil pondéré.");
+      requireValue(Array.isArray(final.profiles) && final.profiles.length, "Ajoutez au moins un profil.");
       const ids = new Set();
       for (const profile of final.profiles) {
-        requireValue(object(profile) && validId(profile.id) && text(profile.label) && !ids.has(profile.id)
-          && object(profile.weights) && Object.keys(profile.weights).length, "Profil pondéré invalide ou répété.");
+        requireValue(object(profile) && validId(profile.id) && text(profile.label) && !ids.has(profile.id),
+          "Profil invalide ou répété.");
         ids.add(profile.id);
+        if (profile.output !== undefined) {
+          // Profil à score flou : une étape Mamdani dédiée, sans poids
+          requireValue(profile.weights === undefined && isScore(variables.get(profile.output)),
+            profile.id + " : la sortie doit être une étape Mamdani sur 0–100, sans poids.");
+          continue;
+        }
+        requireValue(object(profile.weights) && Object.keys(profile.weights).length, profile.id + " : sortie floue ou poids absents.");
         for (const [id, weight] of Object.entries(profile.weights)) {
-          const dimension = variables.get(id);
-          requireValue(dimension?.inferred && dimension.bounds[0] === 0 && dimension.bounds[1] === 100
-            && finite(weight) && weight >= 0 && weight <= 100,
+          requireValue(isScore(variables.get(id)) && finite(weight) && weight >= 0 && weight <= 100,
             profile.id + " : le poids de " + id + " doit être entre 0 et 100, pour une sortie Mamdani sur 0–100.");
         }
         requireValue(Math.abs(Object.values(profile.weights).reduce((sum, value) => sum + value, 0) - 100) < 1e-8,
@@ -110,22 +137,54 @@ CMFuzzy.model = (() => {
     return config;
   }
 
+  // Calcule une métrique depuis les données brutes ; null si le dénominateur est nul.
+  function computeMetric(metric, raw, minutes) {
+    const {type, num, den, of, possession} = metric.from;
+    if (type === "ratio") return finite(raw[den]) && raw[den] > 0 && finite(raw[num])
+      ? 100 * raw[num] / raw[den] : null;
+    if (type === "per90") return minutes > 0 && finite(raw[of]) ? raw[of] * 90 / minutes : null;
+    if (type === "padj") {
+      if (!finite(raw[of]) || !finite(raw[possession]) || raw[possession] >= 100) return null;
+      return raw[of] * 50 / (100 - raw[possession]);
+    }
+    return null;
+  }
+
   function validatePlayer(config, input) {
     requireValue(object(input) && text(input.name), "Indiquez le nom du joueur.");
     requireValue(Number.isInteger(input.minutes) && input.minutes >= 0, "Indiquez un nombre entier de minutes positif ou nul.");
     const profiles = config.final.profiles;
     requireValue(!profiles || profiles.some(profile => profile.id === input.profile), "Profil inconnu pour ce poste.");
-    requireValue(object(input.metrics), "Les valeurs des métriques sont absentes.");
+    const rawInput = input.raw ?? {}, direct = input.metrics ?? {};
+    requireValue(object(rawInput) && object(direct), "Les valeurs saisies sont absentes.");
+
     const errors = [];
-    const metrics = {};
+    const raw = {};
+    for (const item of config.raw ?? []) {
+      const value = rawInput[item.id];
+      if (value === null || value === undefined || value === "" || Number.isNaN(value)) {
+        if (!item.optional) errors.push(item.label + " : donnée obligatoire manquante.");
+      } else if (!finite(value) || value < item.range[0] || value > item.range[1]) {
+        errors.push(item.label + " : valeur attendue entre " + item.range.join(" et "));
+      } else raw[item.id] = value;
+    }
     for (const metric of config.metrics) {
-      const value = input.metrics[metric.id];
-      if (!finite(value) || value < metric.range[0] || value > metric.range[1]) {
-        errors.push(metric.label + " : valeur attendue entre " + metric.range.join(" et ") + (metric.unit ? " " + metric.unit : ""));
-      } else metrics[metric.id] = value;
+      if (metric.from?.type === "ratio" && raw[metric.from.num] > raw[metric.from.den]) {
+        errors.push("Incohérence : « " + metric.label + " » (numérateur supérieur au dénominateur).");
+      }
+    }
+    const metrics = {};
+    if (!errors.length) {
+      for (const metric of config.metrics) {
+        const value = metric.from ? computeMetric(metric, raw, input.minutes) : direct[metric.id];
+        if (value === null) metrics[metric.id] = null; // dénominateur nul : métrique indisponible
+        else if (!finite(value) || value < metric.range[0] || value > metric.range[1]) {
+          errors.push(metric.label + " : valeur attendue entre " + metric.range.join(" et ") + (metric.unit ? " " + metric.unit : ""));
+        } else metrics[metric.id] = value;
+      }
     }
     requireValue(!errors.length, errors.join(" · "));
-    return { name: input.name.trim(), minutes: input.minutes, profile: profiles ? input.profile : null, metrics };
+    return { name: input.name.trim(), minutes: input.minutes, profile: profiles ? input.profile : null, raw, metrics };
   }
 
   return { validate, validatePlayer };

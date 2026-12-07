@@ -1,9 +1,9 @@
 .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
 .kpi { height: 126px; padding: 20px; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-.kpi::after { content: ""; position: absolute; right: -22px; bottom: -30px; width: 86px; height: 86px; border-radius: 50%; background: #edf5ef; opacity: .75; }
-.kpi:nth-child(2)::after { background: #eef4da; }
-.kpi:nth-child(3)::after { background: #e8f0ed; }
-.kpi:nth-child(4)::after { background: #edf5ef; }
+.kpi::after { content: ""; position: absolute; right: 16px; top: 16px; width: 5px; height: 28px; border-radius: 3px; background: var(--lime); }
+.kpi:nth-child(2)::after { background: var(--green); }
+.kpi:nth-child(3)::after { background: var(--amber); }
+.kpi:nth-child(4)::after { background: var(--green-dark); }
 .kpi-label { color: var(--muted); font-size: 11px; font-weight: 700; }
 .kpi strong { margin: 12px 0 7px; font-size: 30px; letter-spacing: -1.4px; position: relative; z-index: 1; }
 .kpi strong.kpi-small { font-size: 19px; margin-top: 15px; }

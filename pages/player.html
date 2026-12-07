@@ -1,22 +1,68 @@
     <section id="player-view" class="view">
-      <div class="form-layout">
+      <div class="form-layout player-workflow">
         <article class="card panel player-form-panel">
           <div class="panel-header">
-            <div><p class="eyebrow">Saisie manuelle</p><h2>Nouvelle évaluation</h2></div>
+            <div><p class="eyebrow">Saisie joueur</p><h2>Nouvelle évaluation</h2></div>
+            <div class="mode-switch" role="group" aria-label="Mode de saisie">
+              <button type="button" class="mode-button active" data-player-mode="quick">Saisie rapide</button>
+              <button type="button" class="mode-button" data-player-mode="complete">Complet</button>
+            </div>
           </div>
+
           <p id="player-model"></p>
+          <div class="player-progress-wrap">
+            <div class="player-progress-head"><span id="player-progress-label">0 sur 6 sections renseignées</span><strong id="player-completeness">0 %</strong></div>
+            <div class="player-progress"><span id="player-progress-bar"></span></div>
+          </div>
+
+          <div class="context-bar">
+            <label>Équipe <input id="context-team" name="team" autocomplete="organization" placeholder="Ex. U17 Académie"></label>
+            <label>Période <input id="context-period" name="period" autocomplete="off" placeholder="Ex. Saison 2026/27"></label>
+            <label>Possession équipe (%) <input id="context-possession" name="team_possession" type="number" inputmode="decimal" min="25" max="75" step="1" value="52"></label>
+          </div>
+
           <form id="player-form">
-            <div class="form-grid identity-grid">
-              <label>Nom du joueur <input name="name" required placeholder="Ex. A. Diallo"></label>
-              <label>Minutes jouées <input name="minutes" type="number" min="0" step="1" value="900" required></label>
-              <label id="player-profile-field">Profil tactique <select name="profile" id="profile-select"></select></label>
-            </div>
-            <div class="stats-section">
-              <h3>Métriques du poste</h3>
-              <div class="form-grid stats-grid" id="player-fields"></div>
-            </div>
-            <p class="feedback" id="player-feedback" role="alert"></p>
-            <div class="form-actions">
+            <details class="player-section active" open data-section="identity">
+              <summary><span>1</span><strong>Identité</strong><small id="section-state-identity">À compléter</small></summary>
+              <div class="section-content identity-grid">
+                <label>Nom du joueur <input name="name" required autocomplete="name" placeholder="Ex. A. Diallo"><small class="field-error" data-error-for="name"></small></label>
+                <label>Minutes observées <input name="minutes" type="number" inputmode="numeric" min="0" step="1" value="900" required><small class="field-help">Temps réel observé; 1 800 minutes donnent la fiabilité maximale.</small><small class="field-error" data-error-for="minutes"></small></label>
+                <label id="player-profile-field">Profil tactique <select name="profile" id="profile-select"></select><small class="field-help">Profil à évaluer. Chaque profil utilise ses propres règles Mamdani.</small></label>
+              </div>
+            </details>
+
+            <details class="player-section" open data-section="passes">
+              <summary><span>2</span><strong>Passes</strong><small id="section-state-passes">À compléter</small></summary>
+              <div class="section-content stats-grid" id="player-fields-passes"></div>
+            </details>
+
+            <details class="player-section" open data-section="creation">
+              <summary><span>3</span><strong>Progression et création</strong><small id="section-state-creation">À compléter</small></summary>
+              <div class="section-content stats-grid" id="player-fields-creation"></div>
+            </details>
+
+            <details class="player-section" open data-section="defense">
+              <summary><span>4</span><strong>Défense et duels</strong><small id="section-state-defense">À compléter</small></summary>
+              <div class="section-content stats-grid" id="player-fields-defense"></div>
+            </details>
+
+            <details class="player-section" open data-section="ball">
+              <summary><span>5</span><strong>Gestion du ballon</strong><small id="section-state-ball">À compléter</small></summary>
+              <div class="section-content stats-grid" id="player-fields-ball"></div>
+            </details>
+
+            <details class="player-section" open data-section="summary">
+              <summary><span>6</span><strong>Récapitulatif</strong><small id="section-state-summary">À vérifier</small></summary>
+              <div class="section-content player-recap">
+                <div id="live-metrics"></div>
+                <p id="player-feedback" class="feedback" role="alert"></p>
+              </div>
+            </details>
+
+            <div class="form-actions player-actions">
+              <button type="button" class="btn ghost" id="import-player-csv">Importer une ligne CSV</button>
+              <input type="file" id="player-csv-file" accept=".csv,text/csv" hidden>
+              <button type="button" class="btn ghost" id="clear-player">Tout effacer</button>
               <button type="button" class="btn ghost" id="cancel-player">Annuler</button>
               <button type="submit" class="btn primary">Calculer l’évaluation</button>
             </div>

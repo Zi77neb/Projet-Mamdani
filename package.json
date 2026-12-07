@@ -1,0 +1,13 @@
+{
+  "name": "cm-fuzzy",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:ui": "playwright test",
+    "build": "python build.py",
+    "check": "python build.py --check"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0"
+  }
+}

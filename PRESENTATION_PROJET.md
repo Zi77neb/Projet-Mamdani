@@ -4,7 +4,7 @@ La page **Présentation** de l’application contient l’exposé avec les table
 
 ## Idée du projet
 
-CM Fuzzy transforme des données de performance en une estimation d’adéquation au poste de milieu central sur 100. Le modèle tient notamment compte des passes, de la progression par la conduite, de la création et de la défense.
+CM Fuzzy transforme des comptages bruts de performance en une estimation d’adéquation au poste de milieu central sur 100. Le modèle CM v3 couvre la distribution, la progression, la création, la défense, les duels, la gestion du ballon et l’impact offensif.
 
 ## Fonctionnement
 
@@ -12,12 +12,14 @@ CM Fuzzy transforme des données de performance en une estimation d’adéquatio
 2. La fiche et le CSV proposent les métriques déclarées dans cette version.
 3. Le moteur valide les valeurs, puis calcule les degrés d’appartenance des variables. Une même valeur peut être moyenne et élevée à des degrés différents.
 4. Les règles Mamdani s’activent. Le moteur tronque et agrège leurs sorties, puis calcule le centre de gravité.
-5. Le résultat global provient d’une étape Mamdani ou de la somme pondérée de plusieurs sorties Mamdani. La fiche montre la catégorie, les valeurs intermédiaires et les règles qui se sont activées.
+5. Le résultat global provient d’une sortie Mamdani dédiée à chaque profil. La fiche montre la catégorie, les valeurs intermédiaires, les règles actives, la fiabilité et l’intervalle.
 
 ## Exemples
 
-- **Milieu central** · L. Martin obtient 72,42 en progression en combinant les niveaux de ses passes et de ses courses progressives. Avec les mêmes métriques, T. Silva obtient 68,70 comme organisateur et 59,75 comme milieu défensif.
-- **Exemple complet** · Avec 82 % de précision des passes et les autres valeurs de l’exemple fourni, le moteur actuel obtient 60,38, catégorie « Moyen ». Les notes de dimension du document joint donnent 60,43 avec les mêmes poids. La page Présentation détaille les deux calculs.
+- **Démonstration** · Les joueurs synthétiques permettent de vérifier les formules, les profils et les règles. Ils ne représentent ni recrutement réel ni validation scientifique.
+- **Sorties par profil** · Un même joueur peut être évalué comme organisateur, box-to-box, sentinelle or meneur créatif selon les règles expertes du profil.
 - **Configuration** · Une métrique ajoutée apparaît dans la fiche et dans le modèle CSV après publication. Lorsqu’une règle l’utilise, la fiche détaille son degré et la force de la règle. Les résultats antérieurs gardent leur version d’origine.
 
-Les configurations initiales reposent sur des hypothèses illustratives et peuvent être étalonnées sur des données réelles. La procédure d’édition et le format des modèles sont décrits dans le [README](README.md).
+Les configurations initiales reposent sur des hypothèses illustratives et peuvent être étalonnées sur des données réelles. Le dépôt fournit actuellement les données synthétiques de démonstration, les scripts de calibration et de validation, mais aucune population réelle, aucun avis d'entraîneur ni résultat prédictif validé.
+
+La procédure d’édition, les limites et les formats sont décrits dans le [README](README.md), [GUIDE_UTILISATEUR.md](GUIDE_UTILISATEUR.md) et [VALIDATION.md](VALIDATION.md).

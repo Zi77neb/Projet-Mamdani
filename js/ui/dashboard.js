@@ -1,7 +1,7 @@
 CMFuzzy.dashboard = (() => {
   const {byId,escape:e,format,options} = CMFuzzy.dom;
 
-  function chart(records) {
+  function chart(config, records) {
     const record = records.find(item => item.id === byId("radar-player").value);
     const title = byId("radar-title"), chart = byId("radar-chart");
     if (!record) {
@@ -9,9 +9,11 @@ CMFuzzy.dashboard = (() => {
       chart.textContent = "Aucune évaluation calculable pour ce modèle et ces filtres.";
       return;
     }
-    const values = Object.values(record.result.variables).filter(variable => variable.rules);
+    const dimensionIds = new Set(config.nodes.filter(node => node.dimension).map(node => node.id));
+    const values = Object.values(record.result.variables).filter(variable =>
+      dimensionIds.has(variable.id) && variable.value !== null);
     title.textContent = record.player.name;
-    if (values.length < 3 || values.length > 8 || values.some(value => value.value === null)) {
+    if (values.length < 3 || values.length > 12 || values.some(value => value.value === null)) {
       chart.innerHTML = '<ul>'+values.map(value => '<li>'+e(value.label)+' : '+format(value.value)+'</li>').join("")+'</ul>';
       return;
     }
@@ -44,8 +46,8 @@ CMFuzzy.dashboard = (() => {
       || "<p>Aucun joueur classé pour ces filtres.</p>";
     options(byId("radar-player"),ranked.map(record => [record.id,record.player.name]));
     byId("radar-player").disabled = !ranked.length;
-    byId("radar-player").onchange = () => chart(ranked);
-    chart(ranked);
+    byId("radar-player").onchange = () => chart(config, ranked);
+    chart(config, ranked);
   }
 
   return {render};

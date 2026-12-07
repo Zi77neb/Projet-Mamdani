@@ -59,12 +59,12 @@
         </details>
 
         <details class="config-group" open>
-          <summary>Catégories finales et pondérations</summary>
+          <summary>Catégories finales et sorties par profil</summary>
           <form id="output-form" class="config-grid">
             <label class="config-wide">Catégories de sortie. Une ligne au format <code>id | libellé | points</code> sur 0–100
               <textarea name="categories" rows="5" required></textarea>
             </label>
-            <label id="output-profile-field">Profil à pondérer <select id="output-profile"></select></label>
+            <label id="output-profile-field">Profil Mamdani <select id="output-profile"></select></label>
             <p id="output-note"></p>
             <div id="output-weights" class="config-grid config-wide"></div>
             <div class="config-actions config-wide">
@@ -75,7 +75,7 @@
 
         <details class="config-group" open>
           <summary>Configuration complète et paramètres de sortie</summary>
-          <p>Le JSON permet aussi de modifier les sous-systèmes, les formules, les profils, les poids et les catégories finales. Pour reprendre les contrôles guidés après édition du JSON, cliquez sur « Relire le brouillon ».</p>
+          <p>Le JSON permet aussi de modifier les sous-systèmes, les formules, les profils Mamdani et les catégories finales. Pour reprendre les contrôles guidés après édition du JSON, cliquez sur « Relire le brouillon ».</p>
           <label>Configuration JSON <textarea id="config-json" rows="14" spellcheck="false"></textarea></label>
           <div class="config-actions">
             <button type="button" class="btn ghost" id="config-reload">Relire le brouillon</button>

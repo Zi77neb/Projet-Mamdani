@@ -28,7 +28,22 @@ CMFuzzy.store = (() => {
   function restore() {
     try {
       const stored = localStorage.getItem(key);
-      if (stored) return {workspace:verify(JSON.parse(stored))};
+      if (stored) {
+        const workspace = verify(JSON.parse(stored));
+        const current = CMFuzzy.data.models.find(model => model.id === "cm");
+        let migrated = false;
+        if (current) {
+          workspace.models = workspace.models.map(model => {
+            if (model.id === "cm" && model.revision === current.revision) { migrated = true; return structuredClone(current); }
+            return model;
+          });
+          if (!workspace.models.some(model => model.id === "cm" && model.revision === current.revision)) {
+            workspace.models.push(structuredClone(current)); migrated = true;
+          }
+        }
+        if (migrated) localStorage.setItem(key, JSON.stringify(workspace));
+        return {workspace:verify(workspace)};
+      }
     } catch (error) {
       return {workspace:defaults(),warning:"Stockage local indisponible ou illisible. " + error.message};
     }

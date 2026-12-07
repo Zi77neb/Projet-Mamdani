@@ -1,5 +1,5 @@
 CMFuzzy.csv = (() => {
-  function readRows(input) {
+  function readRows(input, separator = ",") {
     const rows = [];
     let row = [], field = "", quoted = false, closed = false, line = 1, start = 1;
     const text = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
@@ -16,7 +16,7 @@ CMFuzzy.csv = (() => {
         if (char === '"' && text[i+1] === '"') { field += '"'; i++; }
         else if (char === '"') { quoted = false; closed = true; }
         else { field += char; if (char === "\n") line++; }
-      } else if (char === ",") {
+      } else if (char === separator) {
         row.push(field); field = ""; closed = false;
       } else if (char === "\n") {
         finishRow(); start = ++line;
@@ -32,19 +32,32 @@ CMFuzzy.csv = (() => {
   }
 
   function headers(config) {
-    return ["name","minutes",...(config.final.profiles ? ["profile"] : []),...config.metrics.map(metric => metric.id)];
+    return ["name","minutes",...(config.final.profiles ? ["profile"] : []),
+      ...(config.raw ?? []).map(item => "raw_" + item.id),
+      ...config.metrics.filter(metric => !metric.from).map(metric => metric.id)];
   }
 
   function numeric(value) {
-    return typeof value === "string" && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value) ? Number(value) : NaN;
+    if (typeof value !== "string") return NaN;
+    const normalized = value.trim().replace(/\s/g,"").replace(",",".");
+    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized) ? Number(normalized) : NaN;
+  }
+
+  function detectSeparator(input) {
+    const sample = input.replace(/^\uFEFF/,"").split(/\r?\n/,1)[0] || "";
+    const outsideQuotes = sample.replace(/"(?:[^"]|"")*"/g,"");
+    return (outsideQuotes.match(/;/g)||[]).length > (outsideQuotes.match(/,/g)||[]).length ? ";" : ",";
   }
 
   function parse(text, config) {
-    const [heading,...rows] = readRows(text);
+    const separator = detectSeparator(text);
+    const [heading,...rows] = readRows(text,separator);
     if (!heading || !rows.length) throw new Error("Le CSV doit contenir des en-têtes et au moins une ligne.");
     const names = heading.values.map(value => value.trim());
     if (new Set(names).size !== names.length) throw new Error("Colonnes CSV répétées.");
-    const required = headers(config).filter(name => name !== "profile");
+    const required = ["name","minutes",
+      ...(config.raw ?? []).filter(item => !item.optional).map(item => "raw_"+item.id),
+      ...config.metrics.filter(metric => !metric.from).map(metric => metric.id)];
     const allowed = [...headers(config),"profile"];
     const missing = required.filter(name => !names.includes(name));
     const extra = names.filter(name => !allowed.includes(name));
@@ -59,7 +72,8 @@ CMFuzzy.csv = (() => {
         const fields = Object.fromEntries(names.map((name,index) => [name,values[index].trim()]));
         players.push(CMFuzzy.model.validatePlayer(config,{
           name:fields.name, minutes:numeric(fields.minutes), profile:fields.profile || config.final.profiles?.[0].id,
-          metrics:Object.fromEntries(config.metrics.map(({id}) => [id,numeric(fields[id])]))
+          raw:Object.fromEntries((config.raw ?? []).map(({id}) => [id,fields["raw_"+id]?.trim() ? numeric(fields["raw_"+id]) : null])),
+          metrics:Object.fromEntries(config.metrics.filter(metric => !metric.from).map(({id}) => [id,numeric(fields[id])]))
         }));
       } catch (error) { errors.push("Ligne " + line + " : " + error.message); }
     }
@@ -74,16 +88,19 @@ CMFuzzy.csv = (() => {
   }
 
   function template(config) {
-    const example = config.metrics.map(metric => metric.example ?? metric.range[0]);
+    const examples = [
+      ...(config.raw ?? []).map(item => item.example ?? item.range[0]),
+      ...config.metrics.filter(metric => !metric.from).map(metric => metric.example ?? metric.range[0])
+    ];
     return serialize([headers(config),["Exemple joueur",Math.max(1200,config.minimumMinutes ?? 0),
-      ...(config.final.profiles ? [config.final.profiles[0].id] : []),...example]]);
+      ...(config.final.profiles ? [config.final.profiles[0].id] : []),...examples]]);
   }
 
   function report(config, rows) {
     const dimensions = config.nodes.filter(node => node.rules && node.id !== config.final.output);
     return serialize([["Rang","Joueur","Minutes","Poste","Version","Profil",
       ...dimensions.map(node => spreadsheetText(node.label)),"Score","Catégorie","Statut"],
-      ...rows.map(({player,result},index) => [index+1,spreadsheetText(player.name),player.minutes,spreadsheetText(config.label),config.revision,
+      ...rows.map(({player,result},index) => [result.score === null ? "" : index+1,spreadsheetText(player.name),player.minutes,spreadsheetText(config.label),config.revision,
         player.profile,...dimensions.map(node => result.variables[node.id].value?.toFixed(2)),
         result.score?.toFixed(2),spreadsheetText(result.category?.label),result.score === null ? "Non calculable" : "Calculé"])]);
   }

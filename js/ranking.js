@@ -10,7 +10,16 @@ CMFuzzy.ranking = (() => {
 
   function sensitivity(config, records) {
     if (!config.final.profiles || !records.length) return [];
-    const candidates = new Set(config.final.profiles.flatMap(profile => Object.keys(profile.weights)));
+    if (config.final.profiles.every(profile => profile.output)) {
+      return config.final.profiles.map(profile => {
+        const top = order(records.map(record => ({
+          ...record,
+          result:CMFuzzy.evaluation.evaluateProfile(config,record.player,profile.id)
+        }))).find(record => record.result.score !== null);
+        return {label:profile.label + " · profil adapté",top};
+      });
+    }
+    const candidates = new Set(config.final.profiles.flatMap(profile => Object.keys(profile.weights || {})));
     const labels = new Map(config.nodes.map(node => [node.id,node.label]));
     return [...candidates].map(id => {
       const variants = records.map(record => {

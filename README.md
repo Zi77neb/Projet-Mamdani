@@ -1,10 +1,10 @@
 # CM Fuzzy · Scouting des milieux centraux
 
-CM Fuzzy évalue l’adéquation d’un joueur au poste de milieu central à partir de métriques, de fonctions d’appartenance et de règles Mamdani configurables. Le modèle fourni distingue les profils organisateur, box-to-box et défensif.
+CM Fuzzy évalue l’adéquation d’un joueur au poste de milieu central à partir de comptages bruts, de fonctions d’appartenance et de sorties Mamdani configurables. Le modèle CM v3 distingue l’organisateur, le box-to-box, la sentinelle défensive et le meneur créatif.
 
 ## Démarrer
 
-Ouvrir [index.html](index.html) dans un navigateur récent. Choisir une version du modèle de milieu central en haut de l’application, puis ouvrir **Nouveau joueur**. La fiche présente le score sur 100, la catégorie, les degrés d’appartenance, les règles actives et, pour un modèle pondéré, la contribution de chaque dimension.
+Ouvrir [index.html](index.html) dans un navigateur récent. Choisir une version du modèle de milieu central en haut de l’application, puis ouvrir **Nouveau joueur**. La fiche présente le score sur 100, son intervalle, sa fiabilité, la catégorie, les dimensions, les règles actives, les forces, les faiblesses et la recommandation.
 
 Pour utiliser une origine locale stable si le navigateur restreint le stockage des fichiers ouverts directement, lancer depuis le dossier du projet :
 
@@ -32,19 +32,19 @@ Puis ouvrir `http://127.0.0.1:8000/` dans le navigateur. L’application utilise
 | `terms` | Objets `{id, label, points}`. Trois points strictement croissants définissent un triangle. Quatre points ordonnés définissent un trapèze, y compris un plateau au bord de la plage. |
 | `nodes` | Étapes dans leur ordre de calcul. Une étape dérivée déclare `combine: {idVariable: coefficient}` et utilise les valeurs brutes des entrées. Une étape Mamdani déclare `rules`. |
 | `rules` | Chaque règle est un objet tel que `{"when":{"passing":"high","duels":"high"},"op":"and","then":"great"}`. Les conditions visent des métriques ou les sorties d’étapes précédentes. Les opérateurs disponibles sont `and` et `or`. |
-| `final` | `categories` sur 0–100, plus `output` pour choisir une sortie Mamdani ou `profiles` pour appliquer des poids à différentes sorties Mamdani sur 0–100. Les poids d’un profil doivent totaliser 100 %. |
+| `raw` et `metrics` | Les comptages bruts peuvent alimenter des métriques par `ratio`, `per90` ou `padj`. Les métriques calculées peuvent être optionnelles selon la disponibilité des données. |
 
 Le moteur borne seulement les valeurs **normalisées**. Les champs hors de leur plage valide, incomplets ou non numériques sont rejetés. Une évaluation valide sans règle active reste consultable avec un avertissement et un statut « non calculable ». Les catégories et les règles actives figurent dans la fiche. Une configuration peut comporter des zones non couvertes, à repérer en testant ses valeurs usuelles et ses bornes.
 
 ## CSV et classement
 
-**Modèle CSV** génère les en-têtes du poste et de la version actifs, suivis d’un exemple. Le CSV utilise la virgule comme séparateur, le point pour les décimales et les guillemets autour des champs qui contiennent une virgule. Les champs `name`, `minutes` et les métriques sont obligatoires. Pour un modèle pondéré, `profile` peut contenir l’identifiant d’un profil du poste. Une cellule de profil vide utilise le premier profil configuré. Une ligne invalide annule l’import et l’interface indique sa cause.
+**Modèle CSV** génère les en-têtes du poste et de la version actifs, suivis d’un exemple. Le CSV utilise la virgule comme séparateur, le point pour les décimales et les guillemets autour des champs qui contiennent une virgule. Les champs `name`, `minutes` et les données obligatoires sont nécessaires. Les champs bruts commencent par `raw_`. `profile` contient l’identifiant du profil CM. Une cellule de profil vide utilise le premier profil configuré. Une ligne invalide annule l’import et l’interface indique sa cause.
 
 Le classement n’utilise que les évaluations du poste et de la version actifs. On peut filtrer par nom, minutes ou profil. Les résultats non calculables apparaissent sans rang. **Exporter CSV** télécharge le classement filtré. **Imprimer le classement** ouvre l’impression du navigateur, avec option PDF selon le système.
 
 ## Modèle fourni et limites
 
-Le modèle CM contient huit métriques, cinq dimensions floues et trois profils pondérés. Le jeu de démonstration reprend les cinq joueurs du prototype. La vue **Présentation** détaille le calcul du score de 60,38 et reprend le calcul de 60,43 de l’exemple fourni.
+Le modèle CM v3 contient des métriques étendues, plusieurs dimensions floues et quatre profils Mamdani experts. Le jeu de démonstration contient des données synthétiques clairement identifiées. Aucun nombre réel n’a été intégré comme donnée validée.
 
 Si un espace sauvegardé par une ancienne version contient des modèles d’autres postes, ils restent dans sa sauvegarde JSON. L’interface propose les modèles CM de l’espace.
 
@@ -67,5 +67,23 @@ Après une modification du HTML, générer l’entrée navigateur et vérifier l
 ```sh
 python build.py
 python build.py --check
-node --test tests/scouting.test.js
+npm test
 ```
+
+## Statut scientifique et données
+
+Le modèle CM v3 contient des métriques étendues, des ajustements défensifs et quatre profils Mamdani. Toutes les échelles fixes, règles et seuils de décision sont des hypothèses à calibrer. Aucun fournisseur de données, avis d'entraîneur ou classement réel n'est inclus.
+
+Pour produire une distribution de référence locale:
+
+```sh
+python calibrate.py joueurs.csv --output references/reference.json
+```
+
+Pour valider avec un CSV réel contenant `score` et `coach_rank`:
+
+```sh
+python validate_model.py joueurs_validation.csv
+```
+
+Voir [VALIDATION.md](VALIDATION.md) et [GUIDE_UTILISATEUR.md](GUIDE_UTILISATEUR.md). L'outil reste une aide à la décision, pas un verdict automatisé sur le potentiel d'un joueur.

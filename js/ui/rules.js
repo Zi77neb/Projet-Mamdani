@@ -62,7 +62,8 @@ CMFuzzy.rules = (() => {
   function readWeights() {
     const profile = draft.final?.profiles?.find(item => item.id === profilePicker.value);
     const labels = new Map(draft.nodes.map(node => [node.id,node.label]));
-    byId("output-note").textContent = profile ? "Le total doit valoir 100 %."
+    byId("output-note").textContent = profile?.weights ? "Le total doit valoir 100 %."
+      : profile ? "Le score provient d’une sortie Mamdani dédiée à ce profil."
       : "Le score final provient d’une étape Mamdani configurable dans le JSON.";
     byId("output-weights").innerHTML = Object.entries(profile?.weights || {}).map(([id,value]) =>
       '<label>'+e(labels.get(id) || id)+' (%)<input type="number" step="any" min="0" max="100" required data-output-weight="'+e(id)+'" value="'+e(value)+'"></label>').join("");
@@ -165,7 +166,7 @@ CMFuzzy.rules = (() => {
             [input.dataset.outputWeight,Number(input.value)]));
         }
         setDraft(config,metricPicker.value,nodePicker.value,rulePicker.value);
-        message("Catégories et poids mis à jour dans le brouillon.");
+        message("Catégories et sortie Mamdani mises à jour dans le brouillon.");
       });
     });
 

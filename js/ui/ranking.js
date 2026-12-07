@@ -23,10 +23,10 @@ CMFuzzy.rankingView = (() => {
     byId("ranking-body").querySelectorAll("[data-record]").forEach(button =>
       button.addEventListener("click",() => onOpen(rows.find(record => record.id === button.dataset.record))));
     byId("ranking-summary").textContent = config.label+" · v"+config.revision+" · "+rows.length+" résultat(s)"
-      +(config.final.profiles && !byId("ranking-profile").value ? " · Classement mixte. Filtrez un profil pour appliquer les mêmes poids." : "");
+      +(config.final.profiles && !byId("ranking-profile").value ? " · Classement mixte. Filtrez un profil pour comparer les sorties Mamdani." : "");
     byId("sensitivity-list").innerHTML = sensitivity.map(({label,top}) =>
       '<div class="sensitivity-item"><span>'+e(label)+'</span><strong>'+format(top?.result.score)+'</strong><span>'+e(top?.player.name || "—")+'</span></div>').join("")
-      || "<p>Analyse disponible pour les modèles pondérés avec des joueurs éligibles.</p>";
+      || "<p>Analyse disponible pour les profils et les joueurs éligibles.</p>";
   }
   return {configure,render};
 })();
