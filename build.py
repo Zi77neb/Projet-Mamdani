@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
-PAGES = ("dashboard", "player", "ranking", "rules", "presentation")
+PAGES = ("dashboard", "player", "ranking", "reference", "rules", "presentation")
 PLACEHOLDER = "    <!-- INCLUDE_PAGES -->"
 
 

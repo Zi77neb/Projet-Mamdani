@@ -1,0 +1,27 @@
+<section class="view" id="reference-view">
+  <div class="card panel">
+    <form id="reference-import">
+      <div class="reference-fields">
+        <label>Jeu de données <input name="label" required></label>
+        <label>Source <input name="source" required></label>
+        <label>Licence <input name="license" required></label>
+        <label>Valeur de référence <select name="scale"><option value="score">Note comparable sur 100</option><option value="rank">Rang (1 = meilleur)</option><option value="ordinal">Niveau de recrutement ordinal</option></select></label>
+        <label>CSV <input name="file" type="file" accept=".csv,text/csv" required></label>
+      </div>
+      <button class="btn primary" type="submit">Prévisualiser</button>
+      <button class="btn ghost" id="reference-template" type="button">Gabarit de référence</button>
+      <button class="btn ghost" id="reference-synthetic" type="button">Exemple synthétique</button>
+    </form>
+    <div id="reference-preview" aria-live="polite"></div>
+  </div>
+  <div class="card panel">
+    <label>Jeu actif <select id="reference-dataset"></select></label>
+    <p id="reference-source"></p>
+    <div class="reference-fields">
+      <label>Ligue <select id="reference-league"></select></label>
+      <label>Catégorie <select id="reference-category"></select></label>
+      <label>Profil <select id="reference-profile"></select></label>
+    </div>
+    <div id="reference-results"></div>
+  </div>
+</section>

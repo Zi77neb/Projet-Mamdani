@@ -1,0 +1,9 @@
+.reference-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:1rem; margin:1rem 0; }
+.reference-fields label { display:grid; gap:.35rem; }
+#reference-preview, #reference-results { margin-top:1rem; overflow:auto; }
+#reference-results svg { display:block; max-width:100%; width:34rem; }
+#reference-results table, #reference-preview table, #editor-diagnostics table { width:100%; border-collapse:collapse; }
+#reference-results td, #reference-results th, #reference-preview td, #reference-preview th, #editor-diagnostics td, #editor-diagnostics th { padding:.4rem; text-align:left; border-bottom:1px solid #d6dee6; }
+#editor-schema textarea { width:100%; min-height:9rem; }
+#editor-diagnostics { overflow:auto; }
+

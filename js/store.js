@@ -22,6 +22,11 @@ CMFuzzy.store = (() => {
       CMFuzzy.model.validatePlayer(config,record.player);
       records.add(record.id);
     }
+    if (workspace.references !== undefined && (!Array.isArray(workspace.references) || workspace.references.some(dataset =>
+      !dataset || typeof dataset.id !== "string" || typeof dataset.label !== "string" || !Array.isArray(dataset.rows) ||
+      dataset.rows.some(row => !row?.player || typeof row.league !== "string" || typeof row.age_category !== "string")))) {
+      throw new Error("Population de référence invalide.");
+    }
     return workspace;
   }
 
@@ -33,10 +38,6 @@ CMFuzzy.store = (() => {
         const current = CMFuzzy.data.models.find(model => model.id === "cm");
         let migrated = false;
         if (current) {
-          workspace.models = workspace.models.map(model => {
-            if (model.id === "cm" && model.revision === current.revision) { migrated = true; return structuredClone(current); }
-            return model;
-          });
           if (!workspace.models.some(model => model.id === "cm" && model.revision === current.revision)) {
             workspace.models.push(structuredClone(current)); migrated = true;
           }
@@ -75,7 +76,7 @@ CMFuzzy.store = (() => {
   function addPlayers(workspace, config, players) {
     const records = players.map(entry => ({
       id:globalThis.crypto?.randomUUID?.() || String(Date.now()) + "-" + Math.random().toString(36).slice(2),
-      modelId:config.id, revision:config.revision, player:CMFuzzy.model.validatePlayer(config,entry)
+      modelId:config.id, revision:config.revision, createdAt:new Date().toISOString(), player:CMFuzzy.model.validatePlayer(config,entry)
     }));
     workspace.records.push(...records);
     return records;

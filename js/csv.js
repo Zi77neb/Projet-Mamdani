@@ -70,6 +70,9 @@ CMFuzzy.csv = (() => {
       try {
         if (values.length !== names.length) throw new Error("Nombre de colonnes incorrect.");
         const fields = Object.fromEntries(names.map((name,index) => [name,values[index].trim()]));
+        for (const key of headers(config).filter(key => !["name","profile"].includes(key))) {
+          if (fields[key] && !Number.isFinite(numeric(fields[key]))) throw new Error("Nombre invalide pour " + key + ".");
+        }
         players.push(CMFuzzy.model.validatePlayer(config,{
           name:fields.name, minutes:numeric(fields.minutes), profile:fields.profile || config.final.profiles?.[0].id,
           raw:Object.fromEntries((config.raw ?? []).map(({id}) => [id,fields["raw_"+id]?.trim() ? numeric(fields["raw_"+id]) : null])),
@@ -99,9 +102,11 @@ CMFuzzy.csv = (() => {
   function report(config, rows) {
     const dimensions = config.nodes.filter(node => node.rules && node.id !== config.final.output);
     return serialize([["Rang","Joueur","Minutes","Poste","Version","Profil",
+      ...headers(config).filter(name => name !== "name" && name !== "minutes" && name !== "profile"),
       ...dimensions.map(node => spreadsheetText(node.label)),"Score","Catégorie","Statut"],
       ...rows.map(({player,result},index) => [result.score === null ? "" : index+1,spreadsheetText(player.name),player.minutes,spreadsheetText(config.label),config.revision,
-        player.profile,...dimensions.map(node => result.variables[node.id].value?.toFixed(2)),
+        player.profile,...(config.raw ?? []).map(({id}) => player.raw[id]),
+        ...config.metrics.filter(metric => !metric.from).map(({id}) => player.metrics[id]),...dimensions.map(node => result.variables[node.id].value?.toFixed(2)),
         result.score?.toFixed(2),spreadsheetText(result.category?.label),result.score === null ? "Non calculable" : "Calculé"])]);
   }
 
@@ -118,5 +123,5 @@ CMFuzzy.csv = (() => {
     setTimeout(() => URL.revokeObjectURL(url),0);
   }
 
-  return {parse,template,report,download};
+  return {parse,template,report,download,readRows,detectSeparator,numeric,serialize,headers,spreadsheetText};
 })();

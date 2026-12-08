@@ -42,11 +42,11 @@ CMFuzzy.player = (() => {
 
   function field(item) {
     const meta = help[item.id] || ["Valeur comptée sur la période.", "Fournisseur d’événements", "Vérifier l’unité."];
-    const advanced = ["long_passes_completed","long_passes_attempted","pressure_passes_completed","pressure_passes_attempted","sca_total","xg_total"].includes(item.id);
+    const advanced = item.optional && ["long_passes_completed","long_passes_attempted","pressure_passes_completed","pressure_passes_attempted","sca_total","xg_total"].includes(item.id);
     return `<div class="field-wrap ${advanced ? "advanced-only" : ""}" data-field="${e(item.id)}">
       <label>${e(item.label)}${advanced ? " · Facultatif" : ""}
-        <input type="number" inputmode="decimal" name="raw_${e(item.id)}" min="0" max="${item.range[1]}" step="any"
-          value="${item.example ?? ""}" data-raw-id="${e(item.id)}" ${advanced ? "" : "required"}>
+        <input type="number" inputmode="decimal" name="raw_${e(item.id)}" min="${item.range[0]}" max="${item.range[1]}" step="any"
+          value="${item.example ?? ""}" data-raw-id="${e(item.id)}" ${item.optional ? "" : "required"}>
       </label>
       <small class="field-help">${e(meta[0])}<br><strong>Source :</strong> ${e(meta[1])}<br>${e(meta[2])}</small>
       <small class="field-error" data-error-for="raw_${e(item.id)}"></small>
@@ -59,10 +59,21 @@ CMFuzzy.player = (() => {
     byId("player-model").textContent = config.label + " · v" + config.revision;
     options(byId("profile-select"), (config.final.profiles || []).map(profile => [profile.id, profile.label]));
     form.elements.namedItem("minutes").value = config.minimumMinutes ?? 900;
+    const possession = (config.raw ?? []).find(item => item.id === "team_possession");
+    byId("context-possession").closest("label").hidden = !possession;
+    if (possession) {
+      const input = byId("context-possession");
+      [input.min,input.max] = possession.range;
+      input.step = "any";
+      input.value = possession.example ?? "";
+    }
     for (const [section, ids] of Object.entries(sections)) {
       const container = byId("player-fields-" + section);
-      container.innerHTML = ids.map(id => config.raw.find(item => item.id === id)).filter(Boolean).map(field).join("");
+      container.innerHTML = ids.map(id => (config.raw ?? []).find(item => item.id === id)).filter(Boolean).map(field).join("");
     }
+    const used = new Set(Object.values(sections).flat());
+    byId("player-fields-extra").innerHTML = (config.raw ?? []).filter(item => !used.has(item.id) && item.id !== "team_possession").map(field).join("") +
+      config.metrics.filter(item => !item.from).map(item => field(item).replace('name="raw_', 'name="metric_')).join("");
     restoreDraft();
     bindMode();
     bindContext();
@@ -103,7 +114,8 @@ CMFuzzy.player = (() => {
 
   function validatePairs() {
     let valid = true;
-    const pairs = [["passes_attempted", "passes_completed"], ["defensive_duels_total", "defensive_duels_won"], ["aerial_duels_total", "aerial_duels_won"], ["dribbles_attempted", "dribbles_won"]];
+    const pairs = (currentConfig?.metrics ?? []).filter(metric => metric.from?.type === "ratio")
+      .map(({from}) => [from.den,from.num]);
     for (const [totalId, wonId] of pairs) {
       const total = form.querySelector('[data-raw-id="' + totalId + '"]');
       const won = form.querySelector('[data-raw-id="' + wonId + '"]');
@@ -119,7 +131,7 @@ CMFuzzy.player = (() => {
 
   function updateLive() {
     const minutes = readMinutes();
-    const possession = Number(byId("context-possession").value) || 52;
+    const possession = byId("context-possession").value === "" ? NaN : Number(byId("context-possession").value);
     const per90 = id => Number.isFinite(minutes) && minutes > 0 ? readRaw(id) * 90 / minutes : null;
     const ratio = (wonId, totalId) => { const won = readRaw(wonId), total = readRaw(totalId); return Number.isFinite(won) && Number.isFinite(total) && total > 0 ? won / total * 100 : null; };
     const passing = ratio("passes_completed", "passes_attempted");
@@ -176,7 +188,7 @@ CMFuzzy.player = (() => {
       if (saved?.values) for (const [name, value] of Object.entries(saved.values)) { const input = form.elements.namedItem(name); if (input) input.value = value; }
       activeMode = saved?.mode || "quick";
       const context = JSON.parse(localStorage.getItem(contextKey) || "null");
-      if (context) { byId("context-team").value = context.team || ""; byId("context-period").value = context.period || ""; byId("context-possession").value = context.possession || 52; }
+      if (context) { byId("context-team").value = context.team || ""; byId("context-period").value = context.period || ""; byId("context-possession").value = context.possession ?? byId("context-possession").value; }
     } catch {}
   }
 
@@ -199,13 +211,20 @@ CMFuzzy.player = (() => {
     saveDraft();
   }
 
-  function showResult(config, result) {
+  function showResult(config, result, record) {
     const profileScores = (config.final.profiles || []).map(profile => ({profile, evaluated: CMFuzzy.evaluation.evaluateProfile(config, result.player, profile.id)})).filter(item => item.evaluated.score !== null).sort((a,b) => b.evaluated.score - a.evaluated.score);
     byId("player-result").innerHTML = `<div class="result-score"><h2>${e(result.player.name)}</h2><strong class="score">${result.score === null ? "—" : format(result.score)}</strong><p>${result.score === null ? "Score non calculable" : "/ 100 · " + e(result.category?.label || "Sans catégorie")}</p><p>${e(config.label)} · v${config.revision} · ${result.player.minutes} min</p></div>
       <div class="detail-block"><div><span>Fiabilité</span><strong>${format(result.reliability)} %</strong></div><div><span>Intervalle</span><strong>${result.interval.low === null ? "—" : format(result.interval.low) + " – " + format(result.interval.high)}</strong></div><div><span>Décision</span><strong>${e(result.recommendation)}</strong></div></div>
       <div class="interpretation-grid"><div><span>Points forts</span><strong>${result.strengths.map(e).join(', ') || "—"}</strong></div><div><span>À renforcer</span><strong>${result.weaknesses.map(e).join(', ') || "—"}</strong></div></div>
       ${profileScores.length ? '<h3>Profil adapté</h3><p>' + e(profileScores[0].profile.label) + ' · ' + format(profileScores[0].evaluated.score) + ' / 100</p>' : ''}
-      ${result.warnings.length ? '<ul class="evaluation-warnings">' + result.warnings.map(warning => '<li>' + e(warning) + '</li>').join('') + '</ul>' : ''}`;
+      ${result.warnings.length ? '<ul class="evaluation-warnings">' + result.warnings.map(warning => '<li>' + e(warning) + '</li>').join('') + '</ul>' : ''}
+      <h3>Trace de calcul</h3><ul>${Object.values(result.variables).flatMap(variable => (variable.rules ?? []).map(rule =>
+        '<li>'+e(variable.label)+' · règle '+rule.index+' → '+e(rule.then)+' · '+format(rule.activation)+' · '+e(Object.entries(rule.when).map(([id,term]) => id+'='+term).join(rule.op === 'or' ? ' OU ' : ' ET '))+'</li>')).join("")}</ul>
+      <p id="player-percentile"></p><button type="button" class="btn primary" id="evaluation-attestation">Générer l’attestation PDF</button>`;
+    const position = CMFuzzy.referenceView.cohort(result.player,config);
+    byId("player-percentile").textContent = position.percentile === null ? "Percentile indisponible pour ce groupe." :
+      format(position.percentile)+"e percentile · "+result.player.context.age_category+" · "+result.player.context.league;
+    byId("evaluation-attestation").onclick = () => CMFuzzy.attestation.open(config,result,record,position);
   }
 
   function bind(getConfig, onSubmit) {
@@ -214,20 +233,42 @@ CMFuzzy.player = (() => {
     byId("clear-player").addEventListener("click", () => { form.reset(); localStorage.removeItem(draftKey); updateAll(); });
     byId("import-player-csv").addEventListener("click", () => byId("player-csv-file").click());
     byId("player-csv-file").addEventListener("change", async event => {
-      const file = event.target.files[0]; if (!file) return;
-      try { const parsed = CMFuzzy.csv.parse(await file.text(), currentConfig); if (parsed.errors.length) throw new Error(parsed.errors.join(" ")); const player = parsed.players[0]; form.elements.namedItem("name").value = player.name; form.elements.namedItem("minutes").value = player.minutes; form.elements.namedItem("profile").value = player.profile; for (const [id, value] of Object.entries(player.raw)) { const input = form.querySelector('[data-raw-id="' + id + '"]'); if (input) input.value = Number.isFinite(value) ? value : ""; } updateAll(); byId("player-feedback").textContent = "Une ligne CSV a pré-rempli le formulaire."; } catch (error) { byId("player-feedback").textContent = error.message; } finally { event.target.value = ""; }
+      const file = event.target.files[0], model = currentConfig;
+      event.target.value = "";
+      if (!file) return;
+      const feedback = byId("player-feedback");
+      try {
+        const text = await file.text();
+        if (model !== currentConfig) throw new Error("La version a changé. Relancez l’import.");
+        const {players,errors} = CMFuzzy.csv.parse(text,model);
+        if (errors.length) throw new Error(errors.join(" "));
+        if (players.length !== 1) throw new Error("Utilisez l’import du classement pour un fichier de plusieurs joueurs.");
+        const [player] = players;
+        const set = (name,value) => {const input = form.elements.namedItem(name); if (input) input.value = value ?? "";};
+        for (const key of ["name","minutes","profile"]) set(key,player[key]);
+        for (const {id} of model.raw ?? []) {
+          if (id === "team_possession") byId("context-possession").value = player.raw[id] ?? "";
+          else set("raw_"+id,player.raw[id]);
+        }
+        for (const metric of model.metrics.filter(item => !item.from)) set("metric_"+metric.id,player.metrics[metric.id]);
+        updateAll();
+        feedback.textContent = "Une ligne CSV a pré-rempli le formulaire.";
+      } catch (error) {feedback.textContent = error.message;}
     });
     form.addEventListener("submit", event => {
-      event.preventEvent?.(); event.preventDefault();
+      event.preventDefault();
       if (!validatePairs()) { byId("player-feedback").textContent = "Corrigez les incohérences avant le calcul."; return; }
       const data = new FormData(form), config = getConfig();
       const number = name => data.get(name)?.toString().trim() ? Number(data.get(name).toString().replace(",", ".")) : NaN;
       let raw = {};
       try {
-        const possession = Number(byId("context-possession").value || 52);
-        raw = Object.fromEntries((config.raw || []).map(({id}) => [id, id === "team_possession" ? possession : (number("raw_" + id) || null)]));
-        const result = onSubmit({name: data.get("name"), minutes: number("minutes"), profile: data.get("profile"), raw, metrics:{}});
-        showResult(config, result);
+        const possessionInput = byId("context-possession").value;
+        const possession = possessionInput === "" ? null : Number(possessionInput);
+        raw = Object.fromEntries((config.raw || []).map(({id}) => [id, id === "team_possession" ? possession : (Number.isFinite(number("raw_" + id)) ? number("raw_" + id) : null)]));
+        const metrics = Object.fromEntries(config.metrics.filter(item => !item.from).map(({id}) => [id,number("metric_"+id)]));
+        const context = {age:number("player_age"),age_category:data.get("age_category"),league:data.get("league"),season:data.get("season"),position:config.label};
+        const {result,record} = onSubmit({name: data.get("name"), minutes: number("minutes"), profile: data.get("profile"), raw, metrics,context});
+        showResult(config, result, record);
       } catch (error) { byId("player-feedback").textContent = error.message; }
     });
   }

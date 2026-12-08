@@ -1,0 +1,31 @@
+✔ CM v2 is the only shipped model and validates (197.617ms)
+✔ Demo players evaluate through raw data and profile output nodes (59.3064ms)
+✔ Ratio and per90 formulas calculate the expected metrics (19.807ms)
+✔ Padj adjusts defensive actions to opponent possession and supports optional data (127.607ms)
+✔ CSV template uses raw_* columns and accepts a complete example (47.697ms)
+✔ CSV accepts semicolon and decimal comma, while optional raw fields may be empty (25.6283ms)
+✔ A zero denominator returns an unavailable metric and warning (29.2155ms)
+✔ Player output includes reliability, uncertainty and conservative decision (17.1449ms)
+✔ Legacy starter model remains valid (11.9164ms)
+✔ The OR and centroid logic remains exact (8.0909ms)
+✔ Every v3 profile can evaluate a player through an explicit output node (45.1687ms)
+✔ Expert profiles cover demo players and a simple metric improvement is monotonic (36.8222ms)
+✔ Invalid profiles and reserved identifiers are rejected (14.8405ms)
+✔ Reference import recomputes raw inputs and diagnoses duplicates and invalid numbers by row (138.5012ms)
+✔ Reference percentiles, quantiles and same-scale errors account for ties and ranks (39.0824ms)
+﹣ Only the central-midfield model ships and its CSV example is calculable (2.668ms) # SKIP
+﹣ Shoulders include the domain endpoints and CM saturates without dropping to 50 (2.034ms) # SKIP
+﹣ The central-midfield presentation example matches the engine (0.4978ms) # SKIP
+﹣ Adding a metric and changing a rule changes the score and trace (0.7448ms) # SKIP
+﹣ Weights must total 100% and final scores use fuzzy output variables (3.0626ms) # SKIP
+﹣ CSV quotes, numeric ranges, missing values and profiles are validated (0.3451ms) # SKIP
+✔ OR rules and dependency validation work with editable model data (106.09ms)
+✔ A narrow valid output contributes to the centroid even between two grid points (15.4185ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 6
+ℹ todo 0
+ℹ duration_ms 1332.0421

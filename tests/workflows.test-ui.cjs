@@ -1,0 +1,200 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const {test} = require("node:test");
+const {chromium, expect} = require("@playwright/test");
+const {inspect} = require("./chromium-pdf.cjs");
+
+const root = path.join(__dirname,"..");
+const proof = path.join(root,"proof");
+const origin = "http://localhost:4173/";
+const mime = {".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".ttf":"font/ttf"};
+
+test("Reference import, edition, CSV, trace and four-page PDF statements", {timeout:120000}, async () => {
+  const browser = await chromium.launch(process.env.CM_FUZZY_BROWSER ? {channel:process.env.CM_FUZZY_BROWSER} : {});
+  try {
+    const context = await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:1040}});
+    await context.route(origin+"**", async route => {
+      const url = new URL(route.request().url());
+      const filename = path.join(root,url.pathname === "/" ? "index.html" : url.pathname.slice(1));
+      try {await route.fulfill({body:await fs.readFile(filename),contentType:mime[path.extname(filename)] ?? "application/octet-stream"});}
+      catch {await route.fulfill({status:404});}
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror",error=>errors.push(error.message));
+    page.setDefaultTimeout(15000);
+    await page.goto(origin);
+    const go = view => page.locator('[data-view="'+view+'"]').click();
+    await go("reference");
+    await page.locator("#reference-synthetic").click();
+    await expect(page.locator("#reference-preview")).toContainText("6 ligne(s) valide(s)");
+    await page.locator("#reference-cancel").click();
+    await expect(page.locator("#reference-preview")).toBeEmpty();
+    await page.locator("#reference-synthetic").click();
+    await page.locator("#reference-confirm").click();
+    await expect(page.locator("#reference-results")).toContainText("Spearman");
+    await expect(page.locator("#reference-results svg")).toBeVisible();
+    await page.locator("#reference-league").selectOption("Ligue synthétique A");
+    await expect(page.locator("#reference-results")).not.toContainText("Profil synthétique 5");
+    await page.screenshot({path:path.join(proof,"reference-comparaison.png"),fullPage:true});
+
+    await go("rules");
+    await page.locator("#attestation-academy").fill("Académie fictive Horizon");
+    await page.locator("#attestation-color").fill("#204c55");
+    const logo = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 80;
+      const draw = canvas.getContext("2d");
+      draw.fillStyle = "#204c55";
+      draw.fillRect(0,0,80,80);
+      draw.fillStyle = "#fff";
+      draw.font = "bold 42px sans-serif";
+      draw.textAlign = "center";
+      draw.fillText("H",40,55);
+      return canvas.toDataURL().split(",")[1];
+    });
+    await page.locator("#attestation-logo").setInputFiles({name:"horizon.png",mimeType:"image/png",buffer:Buffer.from(logo,"base64")});
+    await expect(page.locator("#attestation-status")).toContainText("Logo prêt");
+    await page.locator("#attestation-save").click();
+    await go("player");
+    await page.locator('[data-player-mode="complete"]').click();
+    await page.locator('[name="name"]').fill("Profil fictif Alpha");
+    await page.locator('[name="player_age"]').fill("18");
+    await page.locator('[name="age_category"]').fill("U19");
+    await page.locator('[name="league"]').fill("Ligue synthétique A");
+    await page.locator('[name="season"]').fill("2026–2027");
+    await page.getByRole("button",{name:"Calculer l’évaluation"}).click();
+    await expect(page.locator("#player-percentile")).toContainText("U19");
+    async function statement(slug,name,version) {
+      const popupEvent = page.waitForEvent("popup");
+      await page.locator("#evaluation-attestation").click();
+      const popup = await popupEvent;
+      await expect(popup.locator(".sheet")).toHaveCount(4);
+      await expect(popup.locator(".sheet").first().locator("img.logo")).toBeVisible();
+      await expect(popup.locator(".sheet").first()).toContainText(name);
+      const renderedScore = (await popup.locator(".hero strong").innerText()).trim().split(/\s/)[0];
+      assert.match(renderedScore,/^\d+[,.]?\d*$/);
+      await expect(popup.locator(".sheet").last()).toContainText("v"+version);
+      if (version === 4) await expect(popup.locator(".sheet").nth(2)).toContainText("Pass accuracy");
+      const hash = await popup.locator("code").innerText();
+      assert.match(hash,/^[a-f0-9]{64}$/);
+      popup.setDefaultTimeout(15000);
+      const embedded = await popup.evaluate(async () => {
+        await Promise.race([document.fonts.ready,new Promise((_,reject) => setTimeout(() => reject(new Error("Police bloquée")),5000))]);
+        return [...document.fonts].some(face => face.family.includes("CM Report") && face.status === "loaded");
+      });
+      assert.equal(embedded,true,"La police locale doit être chargée.");
+      await popup.emulateMedia({media:"print"});
+      await popup.locator("body").evaluate(body => {body.style.width = "186mm";});
+      const pdf = await popup.pdf({path:path.join(proof,slug+".pdf"),preferCSSPageSize:true,printBackground:true,tagged:true});
+      const pages = inspect(pdf);
+      assert.equal(pages.length,4);
+      for (const {size} of pages) {
+        assert.ok(Math.abs(size[0]-595.28) < 1 && Math.abs(size[1]-841.89) < 1);
+      }
+      const compact = text => text.replace(/\s+/g,"");
+      assert.ok(compact(pages[0].text).includes(compact(name)),pages[0].text);
+      assert.ok(compact(pages[0].text).includes(compact(renderedScore)),pages[0].text);
+      assert.ok(compact(pages[3].text).includes("v"+version),pages[3].text);
+      assert.ok(compact(pages[3].text).includes(hash),pages[3].text);
+      await popup.emulateMedia({media:"screen"});
+      await popup.locator("body").evaluate(body => body.style.removeProperty("width"));
+      for (let i = 0; i < 4; i++) await popup.locator(".sheet").nth(i).screenshot({path:path.join(proof,slug+"-page-"+(i+1)+".png")});
+      await popup.close();
+      console.log(slug+" | "+name+" | score="+renderedScore+" | v"+version+" | 4 pages A4 | SHA-256="+hash);
+      return hash;
+    }
+    const hash = await statement("attestation-alpha","Profil fictif Alpha",3);
+    await go("rules");
+    await page.locator("#attestation-code").fill("CMF:"+hash);
+    await page.locator("#attestation-verify").click();
+    await expect(page.locator("#attestation-status")).toContainText("Évaluation enregistrée vérifiée");
+    await page.locator("#editor-open").click();
+    await page.locator("#editor-stage").selectOption("progression");
+    await page.locator("#editor-grid").click();
+    await expect(page.locator("#editor-diagnostics")).toContainText("0 combinaison(s) non couvertes");
+
+    const editor = page.locator("#config-json");
+    const draft = JSON.parse(await editor.inputValue());
+    console.log("Référence : aperçu, annulation, import, filtres, percentile et vérification SHA-256 validés.");
+    await page.locator("#editor-kind").selectOption("raw");
+    await page.locator("#editor-item").fill(JSON.stringify({id:"courses_test",label:"Courses de test",range:[0,5000],example:40}));
+    await page.locator("#editor-apply").click();
+    await page.locator("#editor-kind").selectOption("metrics");
+    await page.locator("#editor-item").fill(JSON.stringify({id:"courses90",label:"Courses de test par 90",unit:"/ 90",
+      range:[0,100],scale:[0,5],terms:draft.metrics[0].terms,from:{type:"per90",of:"courses_test"}}));
+    await page.locator("#editor-apply").click();
+    await page.locator("#editor-kind").selectOption("nodes");
+    await page.locator("#editor-items").selectOption("final_organisateur");
+    const node = JSON.parse(await page.locator("#editor-item").inputValue());
+    node.rules.push({when:{courses90:"high"},then:"great"});
+    await page.locator("#editor-item").fill(JSON.stringify(node));
+    await page.locator("#editor-apply").click();
+    await page.locator("#editor-compare").click();
+    await expect(page.locator("#editor-diagnostics")).toContainText("Courses de test");
+    await page.screenshot({path:path.join(proof,"editeur-comparaison.png"),fullPage:true});
+    await page.locator("#config-save").click();
+    await expect(page.locator("#model-select")).toHaveValue("cm@4");
+    await expect(page.locator("#model-select option[value='cm@3']")).toHaveCount(1);
+
+    const exportTemplate = page.waitForEvent("download");
+    await page.locator("#template-btn").click();
+    const template = await fs.readFile(await (await exportTemplate).path(),"utf8");
+    assert.match(template,/raw_courses_test/);
+    assert.equal(template.trimEnd().split(/\r?\n/).length,1);
+    const rowCsv = await page.evaluate(() => {
+      const draft = JSON.parse(document.querySelector("#config-json").value);
+      return CMFuzzy.csv.template(draft);
+    });
+    const file = {name:"import-v4.csv",mimeType:"text/csv",buffer:Buffer.from(rowCsv)};
+    await page.locator("#csv-file").setInputFiles(file);
+    await expect(page.locator("#player-import-preview")).toContainText("Exemple joueur");
+    await page.locator("#player-import-preview").getByRole("button",{name:"Annuler"}).click();
+    await page.locator("#csv-file").setInputFiles(file);
+    await page.getByRole("button",{name:"Confirmer l’import des joueurs"}).click();
+    await expect(page.locator("#import-status")).toContainText("1 joueur(s) importé(s)");
+    await page.locator("#csv-file").setInputFiles(file);
+    await expect(page.locator("#import-status")).toContainText("doublon");
+    await page.locator("#attestation-language").selectOption("en");
+    await page.locator("#attestation-save").click();
+    await go("player");
+    await page.locator("#player-csv-file").setInputFiles(file);
+    await expect(page.locator('[name="raw_courses_test"]')).toHaveValue("40");
+    await page.locator('[name="minutes"]').fill("900");
+    await page.locator('[name="name"]').fill("Profil fictif Bêta");
+    await expect(page.locator('[name="raw_courses_test"]')).toBeVisible();
+    await page.locator('[name="raw_courses_test"]').fill("60");
+    await page.getByRole("button",{name:"Calculer l’évaluation"}).click();
+    await expect(page.locator("#player-result")).toContainText("Score organisateur · règle 5");
+    await statement("attestation-beta","Profil fictif Bêta",4);
+    await go("ranking");
+    const exportCsv = page.waitForEvent("download");
+    await page.locator("#export-csv").click();
+    const csv = await fs.readFile(await (await exportCsv).path(),"utf8");
+    assert.match(csv,/raw_courses_test/);
+    assert.match(csv,/Profil fictif Bêta/);
+    const exportJson = page.waitForEvent("download");
+    await page.locator("#export-results-json").click();
+    const result = JSON.parse(await fs.readFile(await (await exportJson).path(),"utf8"));
+    const beta = result.find(row => row.player.name === "Profil fictif Bêta");
+    assert.equal(beta.revision,4);
+    assert.equal(beta.result.player.raw.courses_test,60);
+    const listEvent = page.waitForEvent("download");
+    await page.locator("#export-players").click();
+    assert.match(await fs.readFile(await (await listEvent).path(),"utf8"),/raw_courses_test/);
+    await go("rules");
+    const backups = page.locator("details").filter({has:page.locator("#config-export")});
+    if (await backups.count() && !(await backups.evaluate(element => element.open))) await backups.locator("summary").click();
+    const modelEvent = page.waitForEvent("download");
+    await page.locator("#config-export").click();
+    const model = JSON.parse(await fs.readFile(await (await modelEvent).path(),"utf8"));
+    assert.equal(model.revision,4);
+    await go("ranking");
+    await page.locator("#model-select").selectOption("cm@3");
+    await expect(page.locator("#ranking-view")).toContainText("Profil fictif Alpha");
+    await expect(page.locator("#ranking-view")).not.toContainText("Profil fictif Bêta");
+    assert.deepEqual(errors,[]);
+    console.log("Éditeur : version v4, champ dynamique, règle 5 dans la trace, imports et exports, v3 conservée.");
+  } finally {await browser.close();}
+});

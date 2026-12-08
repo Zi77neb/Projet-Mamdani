@@ -38,7 +38,7 @@ Le moteur borne seulement les valeurs **normalisées**. Les champs hors de leur 
 
 ## CSV et classement
 
-**Modèle CSV** génère les en-têtes du poste et de la version actifs, suivis d’un exemple. Le CSV utilise la virgule comme séparateur, le point pour les décimales et les guillemets autour des champs qui contiennent une virgule. Les champs `name`, `minutes` et les données obligatoires sont nécessaires. Les champs bruts commencent par `raw_`. `profile` contient l’identifiant du profil CM. Une cellule de profil vide utilise le premier profil configuré. Une ligne invalide annule l’import et l’interface indique sa cause.
+**Modèle CSV vierge** génère les en-têtes du poste et de la version actifs. Le CSV utilise la virgule comme séparateur, le point pour les décimales et les guillemets autour des champs qui contiennent une virgule. Les champs `name`, `minutes` et les données obligatoires sont nécessaires. Les champs bruts commencent par `raw_`. `profile` contient l’identifiant du profil CM. Une cellule de profil vide utilise le premier profil configuré. Une ligne invalide annule l’import et l’interface indique sa cause.
 
 Le classement n’utilise que les évaluations du poste et de la version actifs. On peut filtrer par nom, minutes ou profil. Les résultats non calculables apparaissent sans rang. **Exporter CSV** télécharge le classement filtré. **Imprimer le classement** ouvre l’impression du navigateur, avec option PDF selon le système.
 
@@ -87,3 +87,31 @@ python validate_model.py joueurs_validation.csv
 ```
 
 Voir [VALIDATION.md](VALIDATION.md) et [GUIDE_UTILISATEUR.md](GUIDE_UTILISATEUR.md). L'outil reste une aide à la décision, pas un verdict automatisé sur le potentiel d'un joueur.
+
+## Comparaison, versionnement et attestations
+
+- **Population de référence** accepte des CSV bruts liés au modèle sélectionné. Téléchargez le gabarit, indiquez le nom du jeu, sa source et sa licence, puis vérifiez l’aperçu avant confirmation. Les champs supplémentaires comprennent `position`, `age_category`, `league`, `season` et, au besoin, `club`, `country`, `age` et `reference_value`. L’exemple à six profils est fictif. [CSV synthétique](proof/reference-synthetique.csv)
+- Les distributions affichent les P5/P25/P50/P75/P95 des scores par ligue et catégorie. La fiche d’un joueur le positionne dans le groupe du même profil, de la même catégorie et de la même ligue. Le rang percentile traite les ex æquo à mi-rang. L’écran présente les couples modèle/référence, Spearman et, pour une note comparable sur 100, l’écart signé et l’erreur absolue moyenne.
+- **Classement** exporte les évaluations filtrées en CSV ou JSON ainsi que les entrées de la liste des joueurs en CSV. Le **Modèle CSV vierge** contient une ligne d’en-tête. **Moteur flou** exporte la configuration et l’espace complet au format JSON. La sauvegarde complète comprend les populations de référence.
+- **Moteur flou → Composants et diagnostic des règles** permet de modifier le brouillon par composant et de prévisualiser les combinaisons. Le contrôle de monotonie couvre les niveaux linguistiques purs. Les résultats antérieurs restent associés à leur révision et la comparaison indique les joueurs dont le brouillon exige de nouvelles données.
+- Chaque résultat propose **Générer l’attestation PDF**. La vue d’impression A4 tire les chiffres du moteur. Les paramètres locaux définissent l’académie, le logo, la couleur, la langue et la date de calibration. Le document utilise une police locale et des graphiques vectoriels. Le code QR contient l’empreinte SHA-256 à vérifier dans l’espace de travail contenant l’évaluation. [Police Atkinson Hyperlegible Next et licence OFL](assets/fonts/OFL.txt)
+
+Les tests de parcours génèrent les PDF, contrôlent leur format et leur texte et produisent les huit captures dans `proof/`.
+
+```sh
+npm ci
+npm test
+npm run test:workflows
+python build.py --check
+```
+
+Le test de parcours utilise Chromium de Playwright par défaut. Pour employer le Microsoft Edge déjà installé, définir `CM_FUZZY_BROWSER=msedge` avant de lancer la commande. L’image de `Dockerfile.playwright` contient le navigateur et exécute les tests sans accès à des services externes pendant les parcours. Les données de preuve et les limites de vérification figurent dans [res.md](res.md).
+
+### Vérification Docker sans réseau
+
+```sh
+docker build -t cm-fuzzy-proof:local -f Dockerfile.playwright .
+docker run --rm --network none --shm-size 256m cm-fuzzy-proof:local
+```
+
+La construction prépare les dépendances. Les tests du conteneur utilisent un serveur Node sur la boucle locale et le navigateur embarqué dans l’image. [Sortie de l’exécution hors réseau](proof/tests-docker.txt)

@@ -47,7 +47,13 @@ def main():
 
     groups = defaultdict(lambda: defaultdict(list))
     with open(args.csv, "r", encoding="utf-8-sig", newline="") as source:
-        reader = csv.DictReader(source, delimiter=None)
+        sample = source.read(8192)
+        source.seek(0)
+        try:
+            dialect = csv.Sniffer().sniff(sample, delimiters=",;")
+        except csv.Error:
+            dialect = csv.excel
+        reader = csv.DictReader(source, dialect=dialect)
         if reader.fieldnames is None:
             raise SystemExit("CSV sans en-têtes")
         required = {"category", "age_category"}

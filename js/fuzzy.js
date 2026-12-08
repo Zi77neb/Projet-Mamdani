@@ -63,7 +63,7 @@ CMFuzzy.fuzzy = (() => {
   function infer(node, variables) {
     const terms = new Map(node.terms.map(term => [term.id, term]));
     const rules = node.rules.map((rule, index) => {
-      const strengths = Object.entries(rule.when).map(([id, term]) => variables[id].degrees[term]);
+      const strengths = Object.entries(rule.when).map(([id, term]) => variables[id].degrees[term] ?? 0);
       const activation = rule.op === "or" ? Math.max(...strengths) : Math.min(...strengths);
       return { index: index + 1, ...rule, activation };
     }).filter(rule => rule.activation > 0);

@@ -1,0 +1,13 @@
+attestation-alpha | Profil fictif Alpha | score=72,44 | v3 | 4 pages A4 | SHA-256=370b3004b8f1c067e6fe9d0663416ce335b406dc295570e0ee5de50e5285a220
+Référence : aperçu, annulation, import, filtres, percentile et vérification SHA-256 validés.
+attestation-beta | Profil fictif Bêta | score=72.75 | v4 | 4 pages A4 | SHA-256=ad4ebbf0e157a0aed91c60e388452a0e2a5ce3d2951177a77dec69de875e2ae1
+Éditeur : version v4, champ dynamique, règle 5 dans la trace, imports et exports, v3 conservée.
+✔ Reference import, edition, CSV, trace and four-page PDF statements (44631.3835ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44647.4971

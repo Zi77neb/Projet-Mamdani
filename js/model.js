@@ -106,6 +106,11 @@ CMFuzzy.model = (() => {
     }
 
     const isScore = output => output?.inferred && output.bounds[0] === 0 && output.bounds[1] === 100;
+    if (config.decision !== undefined) {
+      const {minimumReliability,recruit,follow,review} = config.decision ?? {};
+      requireValue([minimumReliability,recruit,follow,review].every(value => finite(value) && value >= 0 && value <= 100) &&
+        recruit >= follow && follow >= review, "Seuils de décision invalides.");
+    }
     const final = config.final;
     requireValue(object(final), "Définissez le résultat final.");
     validateTerms(final.categories, [0,100], "Catégories finales");
@@ -184,7 +189,13 @@ CMFuzzy.model = (() => {
       }
     }
     requireValue(!errors.length, errors.join(" · "));
-    return { name: input.name.trim(), minutes: input.minutes, profile: profiles ? input.profile : null, raw, metrics };
+    const context = {};
+    for (const key of ["age_category", "league", "season", "position"]) {
+      if (text(input.context?.[key])) context[key] = input.context[key].trim();
+    }
+    if (Number.isInteger(input.context?.age) && input.context.age >= 0 && input.context.age <= 120) context.age = input.context.age;
+    return { name: input.name.trim(), minutes: input.minutes, profile: profiles ? input.profile : null, raw, metrics,
+      ...(Object.keys(context).length ? {context} : {}) };
   }
 
   return { validate, validatePlayer };

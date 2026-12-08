@@ -1,7 +1,7 @@
 CMFuzzy.navigation = (() => {
   const titles = {
     dashboard:"Tableau de bord", player:"Nouveau joueur", ranking:"Classement",
-    rules:"Moteur flou", presentation:"Présentation"
+    reference:"Population de référence", rules:"Moteur flou", presentation:"Présentation"
   };
   const {byId} = CMFuzzy.dom;
 

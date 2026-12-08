@@ -96,4 +96,35 @@
           </div>
         </details>
       </article>
+      <article class="card panel" id="editor-schema">
+        <h2>Composants et diagnostic des règles</h2>
+        <button type="button" id="editor-open">Lire le brouillon</button>
+        <div class="reference-fields">
+          <label>Composant <select id="editor-kind"><option value="raw">Donnée brute</option><option value="metrics">Métrique et formule</option><option value="nodes">Étape</option><option value="profiles">Profil</option><option value="decision">Seuils</option></select></label>
+          <label>Élément <select id="editor-items"></select></label>
+          <label>Étape à diagnostiquer <select id="editor-stage"></select></label>
+          <label>Révision de comparaison <select id="editor-baseline"><option value="">Version active</option></select></label>
+        </div>
+        <label>Définition de l’élément <textarea id="editor-item" spellcheck="false"></textarea></label>
+        <p>Formules disponibles dans <code>from</code> : <code>ratio</code> (num, den), <code>per90</code> (of), <code>padj</code> (of, possession).</p>
+        <button type="button" id="editor-apply">Appliquer au brouillon</button>
+        <button type="button" id="editor-grid">Vérifier la grille et la monotonie</button>
+        <button type="button" id="editor-compare">Comparer la version active et le brouillon</button>
+        <div id="editor-diagnostics" aria-live="polite"></div>
+      </article>
+      <article class="card panel" id="attestation-settings">
+        <h2>Attestations d’évaluation</h2>
+        <div class="reference-fields">
+          <label>Académie <input id="attestation-academy"></label>
+          <label>Couleur <input id="attestation-color" type="color" value="#174363"></label>
+          <label>Logo PNG ou JPEG <input id="attestation-logo" type="file" accept="image/png,image/jpeg"></label>
+          <label>Date de calibration <input id="attestation-calibration" type="date"></label>
+          <label>Langue <select id="attestation-language"><option value="fr">Français</option><option value="en">English</option></select></label>
+        </div>
+        <button id="attestation-save" type="button">Enregistrer les paramètres</button>
+        <button id="attestation-remove-logo" type="button">Retirer le logo</button>
+        <label>Empreinte ou code CMF <input id="attestation-code"></label>
+        <button id="attestation-verify" type="button">Vérifier l’évaluation enregistrée</button>
+        <p id="attestation-status" role="status"></p>
+      </article>
     </section>

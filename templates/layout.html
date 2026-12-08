@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/player.css">
   <link rel="stylesheet" href="css/ranking.css">
   <link rel="stylesheet" href="css/rules.css">
+  <link rel="stylesheet" href="css/reference.css">
   <link rel="stylesheet" href="css/presentation.css">
 </head>
 <body>
@@ -32,6 +33,7 @@
       <button class="nav-item" data-view="ranking">
         <span class="nav-icon">≡</span> Classement
       </button>
+      <button class="nav-item" data-view="reference">Population de référence</button>
       <button class="nav-item" data-view="rules">
         <span class="nav-icon">◈</span> Moteur flou
       </button>
@@ -53,7 +55,7 @@
         <h1 id="page-title">Tableau de bord</h1>
       </div>
       <div class="header-actions global-actions">
-        <button class="btn ghost" id="template-btn">Modèle CSV</button>
+        <button class="btn ghost" id="template-btn">Modèle CSV vierge</button>
         <button class="btn ghost" id="import-btn">Importer CSV</button>
         <button class="btn primary" id="new-player-btn">Nouveau joueur</button>
         <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
@@ -63,6 +65,7 @@
       <label>Modèle de milieu central <select id="model-select"></select></label>
       <p id="workspace-status" class="feedback" role="status"></p>
       <p id="import-status" class="feedback" role="status"></p>
+      <div id="player-import-preview"></div>
     </div>
 
     <!-- INCLUDE_PAGES -->
@@ -84,6 +87,11 @@
   <script src="js/ui/ranking.js"></script>
   <script src="js/ui/rules.js"></script>
   <script src="js/ui/presentation.js"></script>
+  <script src="js/reference.js"></script>
+  <script src="js/ui/reference.js"></script>
+  <script src="js/ui/editor.js"></script>
+  <script src="assets/fonts/attestation-font.js"></script>
+  <script src="js/attestation.js"></script>
   <script src="app.js?v=20261206"></script>
 </body>
 </html>

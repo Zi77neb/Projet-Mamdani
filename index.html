@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/player.css">
   <link rel="stylesheet" href="css/ranking.css">
   <link rel="stylesheet" href="css/rules.css">
+  <link rel="stylesheet" href="css/reference.css">
   <link rel="stylesheet" href="css/presentation.css">
 </head>
 <body>
@@ -32,6 +33,7 @@
       <button class="nav-item" data-view="ranking">
         <span class="nav-icon">≡</span> Classement
       </button>
+      <button class="nav-item" data-view="reference">Population de référence</button>
       <button class="nav-item" data-view="rules">
         <span class="nav-icon">◈</span> Moteur flou
       </button>
@@ -53,7 +55,7 @@
         <h1 id="page-title">Tableau de bord</h1>
       </div>
       <div class="header-actions global-actions">
-        <button class="btn ghost" id="template-btn">Modèle CSV</button>
+        <button class="btn ghost" id="template-btn">Modèle CSV vierge</button>
         <button class="btn ghost" id="import-btn">Importer CSV</button>
         <button class="btn primary" id="new-player-btn">Nouveau joueur</button>
         <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
@@ -63,6 +65,7 @@
       <label>Modèle de milieu central <select id="model-select"></select></label>
       <p id="workspace-status" class="feedback" role="status"></p>
       <p id="import-status" class="feedback" role="status"></p>
+      <div id="player-import-preview"></div>
     </div>
 
     <section id="dashboard-view" class="view active">
@@ -147,6 +150,13 @@
           </div>
 
           <form id="player-form">
+            <div class="reference-fields">
+              <label>Âge <input name="player_age" type="number" min="0" max="120" step="1"></label>
+              <label>Catégorie <input name="age_category" placeholder="U19"></label>
+              <label>Ligue <input name="league"></label>
+              <label>Saison <input name="season"></label>
+            </div>
+            <div class="stats-grid" id="player-fields-extra"></div>
             <details class="player-section active" open data-section="identity">
               <summary><span>1</span><strong>Identité</strong><small id="section-state-identity">À compléter</small></summary>
               <div class="section-content identity-grid">
@@ -203,6 +213,8 @@
           <h2>Classement du modèle actif</h2>
           <div class="header-actions">
             <button class="btn ghost" id="export-csv">Exporter CSV</button>
+            <button class="btn ghost" id="export-results-json">Résultats JSON</button>
+            <button class="btn ghost" id="export-players">Liste des joueurs CSV</button>
             <button class="btn ghost" id="export-pdf">Imprimer le classement</button>
           </div>
         </div>
@@ -224,6 +236,34 @@
         <div id="sensitivity-list"></div>
       </article>
     </section>
+
+<section class="view" id="reference-view">
+  <div class="card panel">
+    <form id="reference-import">
+      <div class="reference-fields">
+        <label>Jeu de données <input name="label" required></label>
+        <label>Source <input name="source" required></label>
+        <label>Licence <input name="license" required></label>
+        <label>Valeur de référence <select name="scale"><option value="score">Note comparable sur 100</option><option value="rank">Rang (1 = meilleur)</option><option value="ordinal">Niveau de recrutement ordinal</option></select></label>
+        <label>CSV <input name="file" type="file" accept=".csv,text/csv" required></label>
+      </div>
+      <button class="btn primary" type="submit">Prévisualiser</button>
+      <button class="btn ghost" id="reference-template" type="button">Gabarit de référence</button>
+      <button class="btn ghost" id="reference-synthetic" type="button">Exemple synthétique</button>
+    </form>
+    <div id="reference-preview" aria-live="polite"></div>
+  </div>
+  <div class="card panel">
+    <label>Jeu actif <select id="reference-dataset"></select></label>
+    <p id="reference-source"></p>
+    <div class="reference-fields">
+      <label>Ligue <select id="reference-league"></select></label>
+      <label>Catégorie <select id="reference-category"></select></label>
+      <label>Profil <select id="reference-profile"></select></label>
+    </div>
+    <div id="reference-results"></div>
+  </div>
+</section>
 
     <section id="rules-view" class="view">
       <article class="card panel config-panel">
@@ -322,6 +362,37 @@
             <label>Restaurer un espace <input type="file" id="workspace-import" accept=".json,application/json"></label>
           </div>
         </details>
+      </article>
+      <article class="card panel" id="editor-schema">
+        <h2>Composants et diagnostic des règles</h2>
+        <button type="button" id="editor-open">Lire le brouillon</button>
+        <div class="reference-fields">
+          <label>Composant <select id="editor-kind"><option value="raw">Donnée brute</option><option value="metrics">Métrique et formule</option><option value="nodes">Étape</option><option value="profiles">Profil</option><option value="decision">Seuils</option></select></label>
+          <label>Élément <select id="editor-items"></select></label>
+          <label>Étape à diagnostiquer <select id="editor-stage"></select></label>
+          <label>Révision de comparaison <select id="editor-baseline"><option value="">Version active</option></select></label>
+        </div>
+        <label>Définition de l’élément <textarea id="editor-item" spellcheck="false"></textarea></label>
+        <p>Formules disponibles dans <code>from</code> : <code>ratio</code> (num, den), <code>per90</code> (of), <code>padj</code> (of, possession).</p>
+        <button type="button" id="editor-apply">Appliquer au brouillon</button>
+        <button type="button" id="editor-grid">Vérifier la grille et la monotonie</button>
+        <button type="button" id="editor-compare">Comparer la version active et le brouillon</button>
+        <div id="editor-diagnostics" aria-live="polite"></div>
+      </article>
+      <article class="card panel" id="attestation-settings">
+        <h2>Attestations d’évaluation</h2>
+        <div class="reference-fields">
+          <label>Académie <input id="attestation-academy"></label>
+          <label>Couleur <input id="attestation-color" type="color" value="#174363"></label>
+          <label>Logo PNG ou JPEG <input id="attestation-logo" type="file" accept="image/png,image/jpeg"></label>
+          <label>Date de calibration <input id="attestation-calibration" type="date"></label>
+          <label>Langue <select id="attestation-language"><option value="fr">Français</option><option value="en">English</option></select></label>
+        </div>
+        <button id="attestation-save" type="button">Enregistrer les paramètres</button>
+        <button id="attestation-remove-logo" type="button">Retirer le logo</button>
+        <label>Empreinte ou code CMF <input id="attestation-code"></label>
+        <button id="attestation-verify" type="button">Vérifier l’évaluation enregistrée</button>
+        <p id="attestation-status" role="status"></p>
       </article>
     </section>
 
@@ -444,6 +515,11 @@
   <script src="js/ui/ranking.js"></script>
   <script src="js/ui/rules.js"></script>
   <script src="js/ui/presentation.js"></script>
+  <script src="js/reference.js"></script>
+  <script src="js/ui/reference.js"></script>
+  <script src="js/ui/editor.js"></script>
+  <script src="assets/fonts/attestation-font.js"></script>
+  <script src="js/attestation.js"></script>
   <script src="app.js?v=20261206"></script>
 </body>
 </html>

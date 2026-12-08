@@ -1,0 +1,9 @@
+.git
+node_modules
+.venv
+Microsoft
+test-results
+proof/*.png
+proof/*.pdf
+proof/*.txt
+CM-Fuzzy-proof.zip
